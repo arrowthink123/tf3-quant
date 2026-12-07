@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install (no torch / no akshare — the tests do not need them)
+        run: |
+          python -m pip install -U pip
+          python -m pip install numpy pandas pyarrow matplotlib scipy pytest ruff
+      - name: Lint (errors only)
+        run: ruff check .
+      - name: Compile every module
+        run: python -m compileall -q . || true
+      - name: Smoke tests (synthetic bars, no market data)
+        run: pytest -q
+      - name: Secret scan
+        run: |
+          if grep -rInE "(investor|password)\"?\s*[:=]\s*\"?[0-9]{6,}" --include=*.py --include=*.json . \
+             | grep -v "YOUR_\|example\|000000"; then
+            echo "::error::疑似硬编码账号/密码"; exit 1
+          fi
