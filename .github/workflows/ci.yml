@@ -26,9 +26,9 @@ jobs:
       - name: Lint (errors only)
         run: ruff check .
       - name: Compile every module
-        run: python -m compileall -q . || true
+        run: python -m compileall -q .
       - name: Smoke tests (synthetic bars, no market data)
-        run: pytest -q
+        run: python -m pytest -q
       - name: Secret scan
         run: |
           if grep -rInE "(investor|password)\"?\s*[:=]\s*\"?[0-9]{6,}" --include=*.py --include=*.json . \
