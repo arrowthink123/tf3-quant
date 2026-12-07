@@ -157,9 +157,15 @@ def main() -> None:
         else:
             day, is_night = trade_date(df)
             dt = pd.to_datetime(df["t"], format="%H:%M:%S", errors="coerce")
-            base = pd.Timestamp(day) - (pd.Timedelta(days=1) if is_night else pd.Timedelta(0))
             secs = dt.dt.hour * 3600 + dt.dt.minute * 60 + dt.dt.second
-            df["datetime"] = base + pd.to_timedelta(secs, unit="s")
+            if is_night:
+                # 夜盘跨零点：21:00-23:59 落在前一日，00:00-02:30 落在交易日本身
+                off = (dt.dt.hour < 18).astype(int)
+                base = pd.Timestamp(day) - pd.Timedelta(days=1)
+                dates = base + pd.to_timedelta(off, unit="D")
+            else:
+                dates = pd.Series([pd.Timestamp(day)] * len(dt), index=dt.index)
+            df["datetime"] = dates + pd.to_timedelta(secs, unit="s")
             df["secid"], df["code"], df["market"] = secid, r.code, int(r.market)
             df["name"] = getattr(r, "name", r.code)
             buckets.setdefault(day, []).append(df)
