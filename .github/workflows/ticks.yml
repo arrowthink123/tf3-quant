@@ -8,7 +8,7 @@ on:
     inputs:
       top:
         description: "how many contracts (by turnover)"
-        default: "150"
+        default: "300"
       sleep:
         description: "seconds between requests"
         default: "2.5"
