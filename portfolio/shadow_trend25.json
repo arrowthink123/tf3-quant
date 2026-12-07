@@ -1,0 +1,33 @@
+{
+ "name": "趋势加强版 45/20/10/25（全27品种等风险海龟）",
+ "capital": 11000000,
+ "legs_file": "<repo>/portfolio/out/legs_trend.parquet",
+ "weights": {
+  "sv": 0.45,
+  "arb": 0.2,
+  "cs": 0.1,
+  "trend": 0.25
+ },
+ "labels": {
+  "sv": "期权卖方(paper_db)",
+  "arb": "期权套利(db)",
+  "cs": "中证1000选股+IM",
+  "trend": "海龟CTA(27品种等风险,10%目标波动)"
+ },
+ "rebalance_days": 63,
+ "bands": {
+  "weight_pp": 5.0,
+  "risk_share": 0.72,
+  "dd_pct": 2.0,
+  "loss_streak_days": 10
+ },
+ "official": {
+  "sv": 0.45,
+  "arb": 0.2,
+  "cs": 0.1,
+  "trend": 0.25
+ },
+ "capital_usage": 0.7,
+ "leverage": 2.03,
+ "note": "风险预算阈值 72%：趋势腿权重 25%×波动 10%=2.8% 占组合 3.4% 波动的大头，属结构特征"
+}

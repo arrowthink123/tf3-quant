@@ -1,0 +1,29 @@
+{
+ "name": "全 db 四腿 55/5/30/10",
+ "capital": 11000000,
+ "weights": {
+  "sv": 0.55,
+  "fut": 0.05,
+  "arb": 0.3,
+  "cs": 0.1
+ },
+ "labels": {
+  "sv": "卖方期权(paper_db)",
+  "fut": "期货趋势(相位集成)",
+  "arb": "严格套利(db)",
+  "cs": "中证1000选股"
+ },
+ "rebalance_days": 63,
+ "bands": {
+  "weight_pp": 5.0,
+  "risk_share": 0.4,
+  "dd_pct": 2.0,
+  "loss_streak_days": 10
+ },
+ "official": {
+  "sv": 0.55,
+  "fut": 0.05,
+  "arb": 0.3,
+  "cs": 0.1
+ }
+}

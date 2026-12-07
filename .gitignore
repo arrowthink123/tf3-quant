@@ -1,0 +1,65 @@
+# ---------- 数据与产物（不发布） ----------
+db/raw/
+db/tables/*.parquet
+db/tables/*.csv
+!db/tables/products.parquet
+data/
+hf_cache/
+outputs/
+tmp_preview/
+.pipcache/
+
+# 各子系统的产出目录
+*/out/
+**/out/
+*/logs/
+**/logs/
+报告归档_*/
+figs/
+
+# 结果文件
+*.parquet
+*.pkl
+*.pickle
+*.zip
+*.tar
+*.gz
+*.h5
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.csv
+!docs/**/*.csv
+
+# 二进制/打包
+build/
+dist/
+*.exe
+*.dll
+*.lnk
+*.spec
+node_modules/
+
+# ---------- 环境 ----------
+.venv/
+.venv_*/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.env
+
+# ---------- 本地私密 ----------
+*.key
+*_dsa
+host.json
+execution/out/
+start/
+_snapshot*
+progress_snapshot*
+db_tables_*

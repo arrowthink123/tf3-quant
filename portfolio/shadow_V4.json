@@ -1,0 +1,17 @@
+{
+ "name": "V4 规则推荐：官方五腿 + 慢因子 + Kronos 模型腿（逆波动+单腿上限）",
+ "capital": 11000000,
+ "weights": {"sv": 0.30, "fut": 0.08, "arb": 0.14, "cs": 0.13, "bond": 0.13,
+             "F_allH5_r5_k8_n10": 0.14, "M_KR_黑色": 0.08},
+ "extra_legs": ["F_allH5_r5_k8_n10", "M_KR_黑色"],
+ "labels": {"sv": "卖方期权", "fut": "期货趋势(收盘价)", "arb": "严格套利",
+            "cs": "中证1000选股+IM", "bond": "国债期货",
+            "F_allH5_r5_k8_n10": "因子腿·5日信号/20日持有", "M_KR_黑色": "Kronos 模型腿·黑色板块"},
+ "rebalance_days": 63,
+ "bands": {"weight_pp": 5.0, "risk_share": 0.35, "dd_pct": 2.0, "loss_streak_days": 10},
+ "method": "invvol_cap",
+ "warmup_days": 120,
+ "lookback_days": 252,
+ "fut_cap": 0.30,
+ "official": {"sv": 0.45, "fut_pub": 0.315, "arb": 0.135, "cs": 0.10}
+}

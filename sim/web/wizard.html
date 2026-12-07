@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>TF3 · 投资方案设计器</title>
+<style>
+  :root{
+    --bg:#05070f; --panel:rgba(16,24,40,.78); --line:rgba(90,120,170,.20); --line2:rgba(120,160,220,.34);
+    --txt:#dbe7f6; --dim:#7c8ea8; --cyan:#22d3ee; --violet:#a78bfa; --green:#34d399;
+    --red:#fb7185; --amber:#fbbf24;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    background:
+      radial-gradient(1100px 620px at 8% -12%, rgba(34,211,238,.14), transparent 62%),
+      radial-gradient(900px 620px at 96% 4%, rgba(167,139,250,.14), transparent 60%),
+      linear-gradient(180deg,#05070f,#070b16 60%,#05070f);
+    color:var(--txt); font:13px/1.55 "Microsoft YaHei",system-ui,sans-serif; height:100vh; overflow:hidden;
+    display:grid; grid-template-rows:auto 1fr; gap:10px; padding:10px 16px 14px;
+  }
+  body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:linear-gradient(rgba(90,130,190,.06) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(90,130,190,.06) 1px,transparent 1px);
+    background-size:46px 46px;
+    mask-image:radial-gradient(ellipse at 50% 0%,#000 22%,transparent 76%)}
+  header,section,main{position:relative;z-index:1}
+  header{display:flex;align-items:center;gap:12px}
+  .logo{width:34px;height:34px;position:relative;display:grid;place-items:center}
+  .logo i{position:absolute;inset:0;border:1px solid rgba(34,211,238,.55);border-radius:9px;transform:rotate(45deg);box-shadow:0 0 18px rgba(34,211,238,.35)}
+  .logo b{font:700 13px/1 monospace;color:var(--cyan)}
+  h1{font-size:16px;font-weight:700;letter-spacing:.6px;background:linear-gradient(90deg,#e9f6ff,#8fd8ff 45%,#c4b5fd);
+     -webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:11px;color:var(--dim)}
+  .spacer{flex:1}
+  /* 步骤条 */
+  #steps{display:flex;gap:8px;align-items:center}
+  .st{display:flex;align-items:center;gap:7px;padding:5px 12px;border-radius:20px;border:1px solid var(--line);
+    background:rgba(14,22,38,.7);font-size:11.5px;color:var(--dim);cursor:pointer;transition:.16s}
+  .st b{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:rgba(120,160,220,.16);
+    font:600 10.5px/1 monospace}
+  .st.on{border-color:rgba(34,211,238,.6);color:#e7fbff;box-shadow:0 0 16px rgba(34,211,238,.25)}
+  .st.on b{background:linear-gradient(120deg,#22d3ee,#a78bfa);color:#04121a}
+  .st.done{border-color:rgba(52,211,153,.45);color:#9df3cf}
+  .st.done b{background:rgba(52,211,153,.25);color:#9df3cf}
+  /* 主体 */
+  main{display:grid;grid-template-columns:1fr 360px;gap:12px;min-height:0}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;backdrop-filter:blur(10px);
+    overflow:hidden;display:flex;flex-direction:column;min-height:0}
+  .card>h2{font-size:11.5px;letter-spacing:.8px;color:var(--dim);font-weight:500;padding:9px 14px;
+    border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .card>h2 .tag{margin-left:auto;font-size:10px;color:var(--cyan);border:1px solid rgba(34,211,238,.35);
+    padding:0 7px;border-radius:6px}
+  .pane{padding:14px 16px;overflow:auto;flex:1}
+  /* 步骤面板 */
+  .step{display:none} .step.on{display:block}
+  .big{font:700 30px/1.1 monospace;color:var(--cyan);letter-spacing:.5px}
+  .money{display:flex;gap:10px;align-items:center;margin:14px 0}
+  input[type=range]{accent-color:#22d3ee; height:6px}
+  .money input{width:220px;background:rgba(9,14,26,.9);border:1px solid var(--line2);border-radius:10px;
+    color:var(--txt);font:700 20px/1.2 monospace;padding:10px 14px;outline:none}
+  .money span{color:var(--dim)}
+  .presets{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .chip{padding:6px 14px;border-radius:20px;border:1px solid var(--line2);color:var(--dim);cursor:pointer;
+    font-size:12px;transition:.16s}
+  .chip:hover{color:#fff;border-color:rgba(34,211,238,.55)}
+  .chip.on{background:linear-gradient(90deg,#22d3ee,#6ee7f9);color:#04121a;font-weight:700;border-color:transparent}
+  .hint{color:var(--dim);font-size:11.5px;margin-top:10px;line-height:1.8}
+  /* 前沿画布 */
+  #cv{width:100%;height:100%;display:block;cursor:crosshair}
+  #legend{position:absolute;right:14px;bottom:10px;font-size:10.5px;color:var(--dim);display:flex;gap:10px}
+  #legend i{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:4px}
+  #tip{position:absolute;pointer-events:none;background:rgba(6,10,20,.94);border:1px solid var(--line2);
+    border-radius:9px;padding:7px 10px;font-size:11px;line-height:1.6;display:none;z-index:5;
+    box-shadow:0 8px 24px rgba(0,0,0,.5);white-space:nowrap;font-family:monospace}
+  /* 右栏 */
+  .kv{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px dashed rgba(90,120,170,.14)}
+  .kv span:first-child{color:var(--dim)} .kv b{font-family:monospace;font-size:13px}
+  .bars{margin-top:8px}
+  .bar{display:grid;grid-template-columns:78px 1fr 62px;gap:8px;align-items:center;margin:5px 0;font-size:11.5px}
+  .bar .t{height:8px;border-radius:5px;background:rgba(120,160,220,.14);overflow:hidden}
+  .bar .t i{display:block;height:100%;border-radius:5px}
+  .bar .v{text-align:right;font-family:monospace;color:var(--dim)}
+  .btn{width:100%;height:40px;border-radius:11px;border:1px solid rgba(34,211,238,.55);cursor:pointer;
+    background:linear-gradient(120deg,rgba(34,211,238,.28),rgba(167,139,250,.24));color:#eafdff;
+    font:600 13px/1 "Microsoft YaHei";letter-spacing:.6px;transition:.16s;margin-top:10px}
+  .btn:hover{box-shadow:0 0 22px rgba(34,211,238,.4)}
+  .btn.ghost{background:rgba(20,30,50,.7);border-color:var(--line2);color:var(--txt)}
+  .btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+  .ok{color:var(--green)} .bad{color:var(--red)} .warn{color:var(--amber)}
+  .pill{font-size:10.5px;padding:1px 8px;border-radius:8px;border:1px solid var(--line2);color:var(--dim)}
+  #curveWrap{margin-top:10px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:rgba(8,13,24,.7)}
+  #curve{width:100%;height:150px;display:block}
+  #prog{height:4px;border-radius:3px;background:rgba(120,160,220,.16);margin-top:8px;overflow:hidden}
+  #prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#22d3ee,#a78bfa);transition:.2s}
+  .files{font-family:monospace;font-size:11px;color:var(--cyan);word-break:break-all;margin-top:8px;line-height:1.7}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:rgba(90,130,190,.28);border-radius:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><i></i><b>TF</b></div>
+  <div>
+    <h1>投资方案设计器</h1>
+    <div class="sub">选金额 → 在帕累托前沿上选风险偏好 → 设最大可承受亏损 → 系统测算配比与杠杆 → 全模拟 → 出报告</div>
+  </div>
+  <a href="http://127.0.0.1:8790/" target="_blank"
+     style="text-decoration:none;color:#8fd8ff;font-size:11px;padding:6px 12px;border-radius:9px;
+            border:1px solid rgba(34,211,238,.42);background:rgba(34,211,238,.10)">← 四腿回放终端</a>
+  <div class="spacer"></div>
+  <div id="steps">
+    <div class="st" data-step="1"><b>1</b>初始金额</div>
+    <div class="st" data-step="2"><b>2</b>风险偏好</div>
+    <div class="st" data-step="3"><b>3</b>亏损上限</div>
+    <div class="st" data-step="4"><b>4</b>测算与全模拟</div>
+    <div class="st" data-step="5"><b>5</b>生成报告</div>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="leftCard">
+    <h2 id="leftTitle">第 1 步 · 初始金额 <span class="tag" id="leftTag">本金（元）</span></h2>
+    <div class="pane" style="position:relative">
+      <!-- 步骤 1 -->
+      <div class="step on" data-step="1">
+        <div class="big" id="capShow">11,000,000</div>
+        <div class="money">
+          <input id="cap" type="number" min="100000" step="100000" value="11000000">
+          <span>元</span>
+        </div>
+        <div class="presets">
+          <span class="chip" data-cap="5000000">500 万</span>
+          <span class="chip" data-cap="10000000">1,000 万</span>
+          <span class="chip on" data-cap="11000000">1,100 万（默认）</span>
+          <span class="chip" data-cap="30000000">3,000 万</span>
+          <span class="chip" data-cap="100000000">1 亿</span>
+        </div>
+        <div class="hint">
+          这笔钱是**本金（净值起点）**，不是保证金。系统会按后面的配比与杠杆自动算保证金占用。<br>
+          资金规模会同时影响「绝对金额的盈亏」，不影响百分比指标（除非杠杆受整数手数限制 —— 回放引擎按比例缩放，不受影响）。
+        </div>
+      </div>
+
+      <!-- 步骤 2 -->
+      <div class="step" data-step="2" style="height:100%">
+        <canvas id="cv"></canvas>
+        <div id="legend">
+          <span><i style="background:#34d399"></i>低波动</span>
+          <span><i style="background:#22d3ee"></i>中波动</span>
+          <span><i style="background:#fbbf24"></i>较高</span>
+          <span><i style="background:#fb7185"></i>高波动</span>
+          <span>点一下选你的位置</span>
+        </div>
+        <div id="tip"></div>
+      </div>
+
+      <!-- 步骤 3 -->
+      <div class="step" data-step="3">
+        <div class="big" id="lossShow">20.0%</div>
+        <div class="money">
+          <input id="loss" type="range" min="3" max="35" step="0.5" value="20" style="width:340px">
+          <span id="lossMoney" style="font-family:monospace"></span>
+        </div>
+        <div class="hint" id="lossHint"></div>
+        <div class="presets" style="margin-top:12px">
+          <span class="chip" id="autoK">按上限自动降杠杆</span>
+          <span class="chip" data-loss="5">5%</span>
+          <span class="chip" data-loss="10">10%</span>
+          <span class="chip" data-loss="20">20%</span>
+          <span class="chip" data-loss="30">30%</span>
+        </div>
+      </div>
+
+      <!-- 步骤 4 -->
+      <div class="step" data-step="4">
+        <div id="simInfo"></div>
+        <div id="curveWrap"><canvas id="curve"></canvas></div>
+        <div id="prog"><i></i></div>
+        <div class="hint" id="simHint">点右边「开始全模拟」，系统会把 1019 个交易日重放一遍，并逐帧画出净值。</div>
+      </div>
+
+      <!-- 步骤 5 -->
+      <div class="step" data-step="5">
+        <div class="big" id="repTitle">还没生成</div>
+        <div class="files" id="repPath">点右侧「生成并保存报告」→ 会写进 报告归档_20261207_方案测算/</div>
+        <div class="hint">
+          报告包含：你的三项输入、约束检验、测算结果、净值曲线、四腿贡献、分年收益、压力情景，以及配比 CSV。
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card">
+    <h2>测算面板 <span class="tag" id="sideTag">实时</span></h2>
+    <div class="pane">
+      <div class="kv"><span>初始资金</span><b id="s_cap">—</b></div>
+      <div class="kv"><span>目标波动（你选的）</span><b id="s_vol">—</b></div>
+      <div class="kv"><span>杠杆 k</span><b id="s_k">—</b></div>
+      <div class="kv"><span>保证金占用</span><b id="s_occ">—</b></div>
+      <div class="kv"><span>年化收益</span><b id="s_cagr" class="ok">—</b></div>
+      <div class="kv"><span>最大回撤（回测）</span><b id="s_mdd" class="bad">—</b></div>
+      <div class="kv"><span>Calmar</span><b id="s_cal">—</b></div>
+      <div class="kv"><span>压力回撤（×3）</span><b id="s_stress">—</b></div>
+      <div class="kv"><span>亏损上限</span><b id="s_loss">—</b></div>
+
+      <div style="margin-top:12px;font-size:11px;color:var(--dim);letter-spacing:.6px">四腿配比</div>
+      <div class="bars" id="bars"></div>
+
+      <button class="btn" id="btnSim" style="margin-top:14px">▶ 开始全模拟</button>
+      <button class="btn ghost" id="btnReport">⤓ 生成并保存报告</button>
+      <button class="btn ghost" id="btnOpen">📂 打开报告文件夹</button>
+      <div class="hint" id="status" style="margin-top:8px"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const LEGS = ['trend','sv','arb','cs'];
+const CN = {trend:'商品趋势', sv:'期权卖方', arb:'期权套利', cs:'中证1000'};
+const COLOR = {trend:'#22d3ee', sv:'#a78bfa', arb:'#fbbf24', cs:'#34d399'};
+const money = v => Number(v).toLocaleString('zh-CN', {maximumFractionDigits:0});
+const wan = v => (v/1e4).toFixed(0) + ' 万';
+const pct = (v,d=2) => (v>=0?'+':'') + Number(v).toFixed(d) + '%';
+
+let M=null, pick=null, capital=11000000, lossPct=20, cur=null, step=1;
+let simData=null;
+
+async function api(p, body){
+  const r = await fetch(p, body ? {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)} : {});
+  return r.json();
+}
+
+function volColor(v){
+  if(v<=3) return '#34d399';
+  if(v<=6) return '#22d3ee';
+  if(v<=9) return '#fbbf24';
+  return '#fb7185';
+}
+
+function fatal(msg){
+  const el = document.createElement('div');
+  el.style.cssText='position:fixed;inset:0;z-index:99;display:grid;place-items:center;background:#05070f';
+  el.innerHTML=`<div style="max-width:660px;padding:28px 32px;border-radius:16px;border:1px solid rgba(34,211,238,.35);
+      background:linear-gradient(150deg,rgba(20,32,52,.96),rgba(10,16,28,.96));line-height:1.95">
+    <div style="font-size:17px;font-weight:700;color:#22d3ee;margin-bottom:10px">设计器没连上服务</div>
+    <div style="color:#9fb0c6;font-size:13px">${msg}</div>
+    <div style="margin-top:14px;color:#7c8ea8;font-size:12.5px">
+      正确用法：在 <repo> 下双击 <b style="color:#e2e8f0">sim/run_wizard.bat</b>（或桌面「TF3方案设计器」），
+      等出现 <b style="color:#e2e8f0">[wizard] http://127.0.0.1:8800</b> 后窗口会自动连上。<br>
+      命令行：<code style="color:#a78bfa">.venv/Scripts/python.exe -X utf8 -m sim.app --wizard</code></div>
+    <div style="margin-top:14px;color:#5b6d85;font-size:12px">正在自动重试…</div>
+  </div>`;
+  document.body.appendChild(el);
+  let n=0;
+  const t=setInterval(async ()=>{
+    n++;
+    try{
+      const r=await fetch('/api/bootstrap',{cache:'no-store'});
+      if(r.ok){ clearInterval(t); el.remove(); boot(); return; }
+    }catch(e){}
+    const d=el.querySelector('div:last-child');
+    if(d) d.textContent = `正在自动重试…（第 ${n} 次，最多 60 次）`;
+    if(n>=60){ clearInterval(t); if(d) d.textContent='重试 60 次仍失败：请确认黑窗口里没有报错，并查看 sim/out/app_error.log'; }
+  }, 1500);
+}
+
+async function boot(){
+  let M0;
+  try{ M0 = await api('/api/bootstrap'); }
+  catch(e){ fatal('没有收到 /api/bootstrap 的响应（服务未启动 / 端口不是 8800 / 直接双击了 html 文件）。'); return; }
+  M = M0;
+  capital = M.capital; lossPct = 20;
+  // 默认选「均衡」= 7% 波动里 Calmar 最高的点
+  pick = bestAt(7);
+  $('cap').value = capital; $('capShow').textContent = money(capital);
+  $('loss').value = lossPct;
+  const q = new URLSearchParams(location.search);
+  const qvol = Number(q.get('vol')||0);
+  if(qvol) pick = bestAt(qvol);
+  await recompute();
+  go(Number(q.get('step')||2));
+  renderFrontier();
+  drawCurve(cur && cur.eq, 1);
+  if(q.get('auto')) { setTimeout(()=>$('btnSim').click(), 300); }
+  if(q.get('report')) { setTimeout(()=>$('btnReport').click(), 1200); }
+}
+
+function bestAt(vol){
+  const q = M.frontier.filter(p=>Math.abs(p.vol-vol)<0.01);
+  return q.length ? q.reduce((a,b)=> a.calmar>=b.calmar?a:b) : M.frontier[0];
+}
+
+function go(n){
+  step = n;
+  document.querySelectorAll('.st').forEach(el=>{
+    const k = +el.dataset.step;
+    el.classList.toggle('on', k===n);
+    el.classList.toggle('done', k<n);
+  });
+  document.querySelectorAll('.step').forEach(el=>el.classList.toggle('on', +el.dataset.step===n));
+  const titles = {1:['第 1 步 · 初始金额','本金（元）'], 2:['第 2 步 · 风险偏好（帕累托前沿）','点选散点'],
+    3:['第 3 步 · 最大可承受亏损','占本金比例'], 4:['第 4 步 · 测算与全模拟','重放 1019 个交易日'],
+    5:['第 5 步 · 生成报告','PDF + 配比 CSV']};
+  $('leftTitle').innerHTML = titles[n][0] + ' <span class="tag" id="leftTag">' + titles[n][1] + '</span>';
+  if(n===2) setTimeout(renderFrontier, 30);
+  if(n===4) setTimeout(()=>drawCurve(simData && simData.eq, 1), 40);
+}
+
+/* ---------------- 前沿图 ---------------- */
+function renderFrontier(){
+  const cv = $('cv'); if(!cv.clientWidth) return;
+  const dpr = window.devicePixelRatio||1;
+  const W = cv.clientWidth, H = cv.clientHeight || 420;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  const padL=56, padR=18, padT=18, padB=34;
+  const xs = M.frontier.map(p=>p.cagr), ys = M.frontier.map(p=>p.calmar);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  const X = v => padL + (v-x0)/(x1-x0+1e-9)*(W-padL-padR);
+  const Y = v => padT + (1-(v-y0)/(y1-y0+1e-9))*(H-padT-padB);
+  // 网格
+  ctx.strokeStyle='rgba(90,120,170,.14)'; ctx.font='10px monospace'; ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){
+    const yy = padT + (H-padT-padB)*i/4, yv = y1 - (y1-y0)*i/4;
+    ctx.beginPath(); ctx.moveTo(padL,yy); ctx.lineTo(W-padR,yy); ctx.stroke();
+    ctx.fillStyle='#6b7f99'; ctx.fillText(yv.toFixed(2), 6, yy+3);
+    const xx = padL + (W-padL-padR)*i/4, xv = x0 + (x1-x0)*i/4;
+    ctx.beginPath(); ctx.moveTo(xx,padT); ctx.lineTo(xx,H-padB); ctx.stroke();
+    ctx.fillText(xv.toFixed(1)+'%', xx-10, H-12);
+  }
+  ctx.fillStyle='#7c8ea8'; ctx.font='11px "Microsoft YaHei"';
+  ctx.fillText('年化收益 →', W-padR-78, H-12);
+  ctx.save(); ctx.translate(14, padT+90); ctx.rotate(-Math.PI/2); ctx.fillText('Calmar →', 0, 0); ctx.restore();
+  // 散点（按波动上色）
+  M.frontier.forEach(p=>{
+    ctx.beginPath(); ctx.arc(X(p.cagr), Y(p.calmar), 2.6, 0, Math.PI*2);
+    ctx.fillStyle = volColor(p.vol) + 'cc'; ctx.fill();
+  });
+  // 选中的点
+  if(pick){
+    const px = X(pick.cagr), py = Y(pick.calmar);
+    ctx.beginPath(); ctx.arc(px,py,11,0,Math.PI*2); ctx.strokeStyle='rgba(255,255,255,.55)'; ctx.lineWidth=1.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(px,py,5.5,0,Math.PI*2); ctx.fillStyle='#fff'; ctx.shadowColor='#22d3ee'; ctx.shadowBlur=16; ctx.fill(); ctx.shadowBlur=0;
+    ctx.fillStyle='#e7fbff'; ctx.font='11px monospace';
+    ctx.fillText(`你选的：${pick.cagr.toFixed(1)}% / Calmar ${pick.calmar.toFixed(2)} / 波动 ${pick.vol}%`, padL+8, padT+14);
+  }
+  cv._map = {X,Y,x0,x1,y0,y1,padL,padR,padT,padB,W,H};
+}
+
+function pickNearest(ev){
+  const cv=$('cv'), m=cv._map; if(!m) return;
+  const rect = cv.getBoundingClientRect();
+  const mx = ev.clientX-rect.left, my = ev.clientY-rect.top;
+  let best=null, bd=1e9;
+  M.frontier.forEach(p=>{
+    const d = (m.X(p.cagr)-mx)**2 + (m.Y(p.calmar)-my)**2;
+    if(d<bd){bd=d;best=p;}
+  });
+  if(best && bd < 900){
+    pick = best; renderFrontier(); recompute(); go(3);
+  }
+}
+
+/* ---------------- 测算 ---------------- */
+async function recompute(){
+  if(!pick) return;
+  const r = await api('/api/simulate', {capital, weights: pick.w, k: pick.k, max_loss_pct: lossPct});
+  if(!r.ok){ $('status').textContent = r.msg; return; }
+  cur = r.sim;
+  const s = cur;
+  $('s_cap').textContent = wan(s.capital);
+  $('s_vol').textContent = pick.vol.toFixed(1) + '%';
+  $('s_k').textContent = s.k.toFixed(2);
+  $('s_occ').textContent = s.occ.toFixed(1) + '%';
+  $('s_cagr').textContent = pct(s.cagr);
+  $('s_mdd').textContent = s.mdd.toFixed(2) + '%';
+  $('s_cal').textContent = s.calmar.toFixed(2);
+  $('s_stress').textContent = s.stress_dd.toFixed(2) + '%';
+  $('s_loss').textContent = '-' + lossPct.toFixed(1) + '%';
+  $('s_stress').className = s.ok ? 'ok' : 'warn';
+  $('bars').innerHTML = LEGS.map(k=>{
+    const w = pick.w[k]*100;
+    return `<div class="bar"><span style="color:${COLOR[k]}">${CN[k]}</span>
+      <span class="t"><i style="width:${w}%;background:linear-gradient(90deg,${COLOR[k]},${COLOR[k]}88)"></i></span>
+      <span class="v">${w.toFixed(0)}%</span></div>`;
+  }).join('');
+  // 第 3 步提示
+  const lim = lossPct, st = Math.abs(s.stress_dd);
+  $('lossShow').textContent = lossPct.toFixed(1) + '%';
+  $('lossMoney').textContent = '≈ ' + wan(capital*lossPct/100);
+  $('lossHint').innerHTML =
+    `压力回撤 = 回测回撤 ${s.mdd.toFixed(2)}% × 3 = <b class="${s.ok?'ok':'bad'}">${s.stress_dd.toFixed(2)}%</b>，`
+    + `对应金额 <b>${wan(Math.abs(s.stress_dd)/100*capital)}</b>。<br>`
+    + (s.ok
+        ? `<span class="ok">✔ 在你设定的上限内。</span> 回测口径最大回撤 ${s.mdd.toFixed(2)}%（${wan(Math.abs(s.mdd)/100*capital)}）。`
+        : `<span class="bad">✘ 超出上限 ${st-lim>=0?(st-lim).toFixed(2):''} 个百分点。</span> 若必须守住上限，杠杆应从 ${s.k.toFixed(2)} 降到 <b>${s.k_cap.toFixed(2)}</b>（年化约降到 ${(s.cagr*s.k_cap/s.k).toFixed(2)}%）。`);
+  // 第 4 步信息
+  $('simInfo').innerHTML = `<div style="display:flex;gap:22px;flex-wrap:wrap;font-family:monospace;font-size:12px">
+    <span>资金 <b>${wan(s.capital)}</b></span><span>波动 <b>${pick.vol}%</b></span>
+    <span>k <b>${s.k.toFixed(2)}</b></span><span>占用 <b>${s.occ.toFixed(1)}%</b></span>
+    <span>年化 <b class="ok">${pct(s.cagr)}</b></span><span>回撤 <b class="bad">${s.mdd.toFixed(2)}%</b></span>
+    <span>Calmar <b>${s.calmar.toFixed(2)}</b></span></div>`;
+  drawCurve(s.eq, 1);
+}
+
+/* ---------------- 曲线（可逐帧生长） ---------------- */
+function drawCurve(eq, prog){
+  const cv = $('curve'); if(!cv || !eq) return;
+  const dpr = window.devicePixelRatio||1;
+  const W = cv.clientWidth, H = 150;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+  const n = Math.max(2, Math.floor(eq.length*prog));
+  const lo = Math.min(...eq), hi = Math.max(...eq);
+  const X = k => 8 + k/(eq.length-1)*(W-16);
+  const Y = v => 10 + (1-(v-lo)/(hi-lo+1e-9))*(H-24);
+  const g = ctx.createLinearGradient(0,10,0,H);
+  g.addColorStop(0,'rgba(34,211,238,.35)'); g.addColorStop(1,'rgba(34,211,238,0)');
+  ctx.beginPath(); ctx.moveTo(X(0), Y(eq[0]));
+  for(let k=1;k<n;k++) ctx.lineTo(X(k), Y(eq[k]));
+  ctx.lineTo(X(n-1), H-6); ctx.lineTo(X(0), H-6); ctx.closePath();
+  ctx.fillStyle = g; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(X(0), Y(eq[0]));
+  for(let k=1;k<n;k++) ctx.lineTo(X(k), Y(eq[k]));
+  ctx.strokeStyle='#22d3ee'; ctx.lineWidth=1.5; ctx.shadowColor='rgba(34,211,238,.8)'; ctx.shadowBlur=12; ctx.stroke();
+  ctx.shadowBlur=0;
+  ctx.fillStyle='#6b7f99'; ctx.font='10px monospace';
+  ctx.fillText(wan(hi), 8, 12); ctx.fillText(wan(lo), 8, H-8);
+}
+
+/* ---------------- 交互 ---------------- */
+document.querySelectorAll('.st').forEach(el=>el.onclick=()=>go(+el.dataset.step));
+document.querySelectorAll('.chip[data-cap]').forEach(el=>el.onclick=()=>{
+  document.querySelectorAll('.chip[data-cap]').forEach(x=>x.classList.remove('on'));
+  el.classList.add('on');
+  capital = +el.dataset.cap; $('cap').value = capital;
+  $('capShow').textContent = money(capital);
+  recompute();
+});
+$('cap').oninput = e => { capital = Math.max(100000, +e.target.value||0);
+  $('capShow').textContent = money(capital); recompute(); };
+$('loss').oninput = e => { lossPct = +e.target.value; recompute(); };
+document.querySelectorAll('.chip[data-loss]').forEach(el=>el.onclick=()=>{
+  lossPct = +el.dataset.loss; $('loss').value = lossPct; recompute(); });
+$('autoK').onclick = async ()=>{
+  if(!cur) await recompute();
+  const k2 = Math.max(0.3, +(cur.k_cap).toFixed(2));
+  pick = Object.assign({}, pick, {k: k2});     // 只改杠杆，配比不动
+  await recompute();
+  $('status').innerHTML = `<span class="ok">✔ 已把杠杆降到 ${k2}</span>，年化 ${pct(cur.cagr)}，压力回撤 ${cur.stress_dd.toFixed(2)}%`;
+};
+$('cv').addEventListener('click', pickNearest);
+$('cv').addEventListener('mousemove', ev=>{
+  const cv=$('cv'), m=cv._map, tip=$('tip'); if(!m) return;
+  const rect = cv.getBoundingClientRect();
+  const mx = ev.clientX-rect.left, my = ev.clientY-rect.top;
+  let best=null, bd=1e9;
+  M.frontier.forEach(p=>{ const d=(m.X(p.cagr)-mx)**2+(m.Y(p.calmar)-my)**2; if(d<bd){bd=d;best=p;} });
+  if(best && bd<700){
+    tip.style.display='block';
+    tip.style.left = Math.min(mx+14, rect.width-180)+'px'; tip.style.top = (my-10)+'px';
+    tip.innerHTML = `年化 ${best.cagr.toFixed(2)}%　Calmar ${best.calmar.toFixed(2)}<br>
+      波动 ${best.vol}%　回撤 ${best.mdd.toFixed(2)}%<br>
+      k ${best.k}　占用 ${best.occ}%`;
+  } else tip.style.display='none';
+});
+
+$('btnSim').onclick = async ()=>{
+  if(!cur){ await recompute(); }
+  $('btnSim').disabled = true;
+  $('status').textContent = '全模拟进行中：重放 1019 个交易日…';
+  const prog = $('prog').firstElementChild;
+  const eq = cur.eq;
+  let p = 0;
+  const timer = setInterval(()=>{
+    p = Math.min(1, p + 0.035);
+    prog.style.width = (p*100).toFixed(0)+'%';
+    drawCurve(eq, p);
+    if(p>=1){ clearInterval(timer); $('btnSim').disabled=false;
+      $('status').innerHTML = `<span class="ok">✔ 全模拟完成</span>：期末 ${wan(cur.equity)}，累计 ${pct(cur.total_pct)}，`
+        + `年化 ${pct(cur.cagr)}，回撤 ${cur.mdd.toFixed(2)}%，共 ${cur.n} 个交易日。`;
+      go(4); }
+  }, 26);
+};
+
+$('btnReport').onclick = async ()=>{
+  if(!cur){ await recompute(); }
+  $('status').textContent = '正在生成报告…';
+  const r = await api('/api/report', {capital, weights: pick.w, k: pick.k, max_loss_pct: lossPct,
+    pick_calmar: pick.calmar, pick_cagr: pick.cagr});
+  if(!r.ok){ $('status').innerHTML = `<span class="bad">${r.msg}</span>`; return; }
+  $('repTitle').textContent = '报告已保存';
+  $('repPath').textContent = r.path;
+  $('status').innerHTML = `<span class="ok">✔ ${r.name}</span>`;
+  go(5);
+};
+$('btnOpen').onclick = async ()=>{ const r = await api('/api/open'); $('status').textContent = r.ok? '已打开报告文件夹' : r.msg; };
+
+/* ---------------- 曲线/前沿重绘 ---------------- */
+window.addEventListener('resize', ()=>{ if(step===2) renderFrontier(); if(cur) drawCurve(cur.eq,1); });
+boot();
+</script>
+</body>
+</html>

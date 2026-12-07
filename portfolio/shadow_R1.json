@@ -1,0 +1,35 @@
+{
+ "name": "R1 逆波动+趋势上限30%（规则配权）",
+ "capital": 11000000,
+ "weights": {
+  "sv": 0.45,
+  "fut": 0.1,
+  "arb": 0.2,
+  "cs": 0.15,
+  "bond": 0.1
+ },
+ "labels": {
+  "sv": "卖方期权",
+  "fut": "期货趋势(收盘价)",
+  "arb": "严格套利",
+  "cs": "中证1000选股+IM",
+  "bond": "国债期货"
+ },
+ "rebalance_days": 63,
+ "bands": {
+  "weight_pp": 5.0,
+  "risk_share": 0.4,
+  "dd_pct": 2.0,
+  "loss_streak_days": 10
+ },
+ "official": {
+  "sv": 0.45,
+  "fut_pub": 0.315,
+  "arb": 0.135,
+  "cs": 0.1
+ },
+ "method": "invvol_cap",
+ "warmup_days": 120,
+ "lookback_days": 252,
+ "fut_cap": 0.3
+}

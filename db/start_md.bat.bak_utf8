@@ -1,0 +1,51 @@
+@echo off
+chcp 65001 >nul
+REM ==========================================================================
+REM  常驻 CTP 行情采集（P0-3）：断线自动重启，每天自动落盘 tick + 1m/5m 线
+REM
+REM  用法：
+REM     db\start_md.bat                -> 前台常驻（关窗口即停）
+REM     db\start_md.bat bg             -> 后台启动（日志写 db\raw\tick\md_console.log）
+REM
+REM  说明（2026-11-17 实测）：
+REM    * SimNow 行情前置不校验密码 -> 行情与交易可解耦，采集不需要真实凭证
+REM    * 500ms 一笔，1-5 档；11 个合约约 12 条/秒，一天约 2 万条 / 3~5 MB
+REM    * 每分钟合成 bars1m，收盘后跑 db.merge_bars1m 合并到大表
+REM ==========================================================================
+setlocal
+set DB=%~dp0
+set PY=%DB%..\.venv\Scripts\python.exe
+set LOGDIR=%DB%raw\tick
+if not exist "%LOGDIR%" mkdir "%LOGDIR%"
+
+REM --- 采集合约（IF/IH/IM 主力 + MO/IO/HO 的平值与临档） ---------------------
+if "%TF3_MD_INSTR%"=="" (
+  set INSTR=IF2612,IH2612,IM2612,MO2612-C-6300,MO2612-P-6300,IO2612-C-3950,IO2612-P-3950,HO2612-C-2750,HO2612-P-2750
+) else (
+  set INSTR=%TF3_MD_INSTR%
+)
+
+set FRONT=tcp://182.254.243.31:30011
+set BROKER=0001
+set INVESTOR=264903
+if "%CTP_PASSWORD%"=="" set CTP_PASSWORD=1
+
+set PYTHONIOENCODING=utf-8
+cd /d "%DB%.."
+
+if /i "%1"=="bg" (
+  echo [md] 后台启动，日志 %LOGDIR%\md_console.log
+  start "tf3-md" /min cmd /c "db\start_md.bat run >> %LOGDIR%\md_console.log 2>&1"
+  exit /b 0
+)
+
+echo [md] 合约 %INSTR%
+echo [md] 前置 %FRONT%  账号 %INVESTOR%  密码来自 CTP_PASSWORD（SimNow 不校验）
+echo [md] 每 300 秒落盘，同时聚合 1m/5m 线；Ctrl+C 停止
+
+:loop
+"%PY%" -m db.ctp_md --loop --flush-sec 300 --bars 1,5 ^
+    --instruments %INSTR% --front %FRONT% --broker %BROKER% --investor %INVESTOR%
+echo [md] 采集退出（code=%errorlevel%），30 秒后重连...
+"%SystemRoot%\System32\timeout.exe" /t 30 /nobreak >nul
+goto loop

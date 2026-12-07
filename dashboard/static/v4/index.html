@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tf3 v4 · 因子 × 模型 × 组合</title>
+<link rel="stylesheet" href="/static/v4/v4.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span> tf3 <b>v4</b>
+    <small>因子库 × TimesFM/Kronos × 组合搜索 × pi 助手</small></div>
+  <nav class="tabs">
+    <button data-tab="overview" class="on">总览</button>
+    <button data-tab="factors">因子库</button>
+    <button data-tab="models">模型</button>
+    <button data-tab="backtest">回测</button>
+    <button data-tab="combos">组合研究</button>
+    <button data-tab="agent">pi 助手</button>
+    <button data-tab="glossary">术语</button>
+  </nav>
+  <div class="links">
+    <a href="/" target="_blank">V1</a><a href="/v2" target="_blank">V2</a>
+    <a href="/v3" target="_blank">V3</a><span id="clock"></span>
+  </div>
+</header>
+
+<main>
+  <!-- 总览 -->
+  <section id="tab-overview" class="pane on">
+    <div class="cards" id="ov-cards"></div>
+    <div class="grid2">
+      <div class="box">
+        <div class="box-h">组合净值（研究结论 Top 组合 vs tf3 官方）<span class="hint">walk-forward 配权，样本外</span></div>
+        <div id="ov-chart" class="chart"></div>
+      </div>
+      <div class="box">
+        <div class="box-h">最近任务</div>
+        <div id="ov-jobs" class="jobs"></div>
+        <div class="box-h" style="margin-top:14px">报告与版本</div>
+        <div id="ov-reports" class="reports"></div>
+      </div>
+    </div>
+    <div class="box">
+      <div class="box-h">v4 这一版做了什么 <span class="hint">详见 报告归档_20261121_V4组合优势/ 与 版本说明_v4.md</span></div>
+      <div id="ov-notes" class="notes"></div>
+    </div>
+  </section>
+
+  <!-- 因子库 -->
+  <section id="tab-factors" class="pane">
+    <div class="toolbar">
+      <input id="f-q" placeholder="搜因子 / 昵称 / 说明 / 主题…" />
+      <select id="f-zoo"><option value="">全部 zoo</option></select>
+      <select id="f-theme"><option value="">全部主题</option></select>
+      <select id="f-sort">
+        <option value="abs_t">按 |t| 排序</option>
+        <option value="ic1">按 IC 排序</option>
+        <option value="coverage">按覆盖率排序</option>
+      </select>
+      <button id="f-go">筛选</button>
+      <span class="hint" id="f-count"></span>
+    </div>
+    <div class="split">
+      <div class="box table-wrap">
+        <table id="f-table"><thead><tr>
+          <th>因子</th><th>zoo</th><th>IC1</th><th>t</th><th>IC5</th><th>覆盖率</th><th>换手</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+      <div class="box" id="f-detail"><div class="muted">点左侧因子看详情</div></div>
+    </div>
+  </section>
+
+  <!-- 模型 -->
+  <section id="tab-models" class="pane">
+    <div class="toolbar">
+      <select id="m-model">
+        <option value="timesfm">TimesFM 3.0（google）</option>
+        <option value="kronos">Kronos（清华 Kronos-small）</option>
+        <option value="ensemble">双模型集成</option>
+      </select>
+      <input id="m-date" placeholder="信号日 YYYY-MM-DD（空=最新）" size="22">
+      <input id="m-h" value="5" size="4" title="预测步长">
+      <input id="m-prods" size="46" value="RB,I,CU,AL,AU,AG,M,Y,P,TA,MA,SC,SR,CF,JM,J">
+      <button id="m-go">跑预测</button>
+      <span class="hint" id="m-hint"></span>
+    </div>
+    <div class="cards" id="m-cards"></div>
+    <div class="grid2">
+      <div class="box"><div class="box-h">预期收益（模型）</div><div id="m-chart" class="chart"></div></div>
+      <div class="box"><div class="box-h">明细</div><div id="m-table" class="table-wrap"></div></div>
+    </div>
+    <div class="box"><div class="box-h">模型说明与校验</div><div id="m-note" class="notes"></div></div>
+  </section>
+
+  <!-- 回测 -->
+  <section id="tab-backtest" class="pane">
+    <div class="toolbar">
+      <select id="b-scheme">
+        <option value="erc">ERC 风险平价（推荐）</option>
+        <option value="invvol">逆波动</option>
+        <option value="invvol_cap">逆波动 + 单腿上限</option>
+        <option value="maxcalmar">最大 Calmar（有上限）</option>
+        <option value="ew">等权</option>
+      </select>
+      <input id="b-start" placeholder="开始 2022-08-31" size="12">
+      <input id="b-end" placeholder="结束 2026-10-30" size="12">
+      <input id="b-train" placeholder="训练窗 252" size="10">
+      <input id="b-vt" placeholder="波动目标（空=不缩放）" size="20">
+      <button id="b-go">跑回测</button>
+      <span class="hint">配权只用训练窗，滚出去拼样本外；结果含成本 2bp</span>
+    </div>
+    <div class="box"><div class="box-h">选腿<span class="hint">点选加入；灰色=该窗口数据不足</span></div>
+      <div id="b-legs" class="legpick"></div></div>
+    <div class="cards" id="b-cards"></div>
+    <div class="grid2">
+      <div class="box"><div class="box-h">净值 / 回撤</div><div id="b-chart" class="chart"></div></div>
+      <div class="box"><div class="box-h">归因（平均权重 / 风险贡献）</div><div id="b-att" class="table-wrap"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="box"><div class="box-h">分年收益</div><div id="b-yearly" class="table-wrap"></div></div>
+      <div class="box"><div class="box-h">最大回撤段</div><div id="b-dd" class="table-wrap"></div></div>
+    </div>
+    <div class="box"><div class="box-h">日志</div><pre id="b-log" class="log"></pre></div>
+  </section>
+
+  <!-- 组合研究 -->
+  <section id="tab-combos" class="pane">
+    <div class="box"><div class="box-h">研究结论：搜索了哪些组合、前 20 名长什么样
+      <span class="hint" id="c-meta"></span></div>
+      <div id="c-table" class="table-wrap"></div></div>
+    <div class="box"><div class="box-h">Top 组合净值曲线（点击表行切换）</div><div id="c-chart" class="chart"></div></div>
+    <div class="grid2">
+      <div class="box"><div class="box-h">因子优势（体检摘要）</div><div id="c-fac" class="notes"></div></div>
+      <div class="box"><div class="box-h">稳健性（DSR / PBO / bootstrap）</div><div id="c-rob" class="notes"></div></div>
+    </div>
+  </section>
+
+  <!-- pi 助手 -->
+  <section id="tab-agent" class="pane">
+    <div class="toolbar">
+      <label class="chk"><input type="checkbox" id="a-tools"> 允许 pi 执行任务（读写文件/跑脚本）</label>
+      <select id="a-preset">
+        <option value="">快捷指令…</option>
+        <option value="跑一遍今天的影子账本（portfolio.shadow），把告警念给我听，不要动任何交易">影子账本体检</option>
+        <option value="读 v4/out/combo_result_v4.json，用大白话解释样本外最优组合为什么比官方好，列 3 条理由 + 3 条风险">解释最优组合</option>
+        <option value="检查 v4 的因子腿和模型腿有没有对齐/前视 bug，重点看 v4/factors/composite.py 和 v4/lab/13_model_legs.py">自查 bug</option>
+        <option value="按 v4/out/legs/all_leg_stats.csv 给我配置一个 500 万资金的五腿组合，写清楚每腿权重和保证金占用">给配仓建议</option>
+      </select>
+      <span class="hint">pi 在本机 <repo> 里工作；默认只对话，勾选后可执行</span>
+    </div>
+    <div class="box">
+      <textarea id="a-prompt" rows="3" placeholder="例如：把今天 cs 腿的持仓按缓冲带 80% 规则算一遍，告诉我换手多少"></textarea>
+      <div class="row"><button id="a-go">派给 pi</button><button id="a-clear" class="ghost">清空</button></div>
+      <pre id="a-log" class="log tall"></pre>
+    </div>
+  </section>
+
+  <!-- 术语 -->
+  <section id="tab-glossary" class="pane">
+    <div class="toolbar">
+      <input id="g-q" placeholder="查术语：Calmar / 结算价 / PBO / 影子账本…" size="40">
+      <button id="g-go">查</button>
+      <div id="g-tags" class="tags"></div>
+    </div>
+    <div id="g-list" class="glist"></div>
+  </section>
+</main>
+<script src="/static/v4/app.js"></script>
+</body>
+</html>

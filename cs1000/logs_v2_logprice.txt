@@ -1,0 +1,2 @@
+[logprice] 待跑 23 期（ctx=512 h=20 sample=300）
+[pid 19400] 就绪

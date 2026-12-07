@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use this code or these results, please cite it as below."
+title: "TF3: TimesFM for Chinese Futures — forecasting, portfolio and replay"
+abstract: >-
+  An end-to-end study of whether a time-series foundation model (Google TimesFM 3.0)
+  is useful for Chinese futures. Directional forecasts are indistinguishable from a
+  random walk; realized-volatility forecasts beat a GBDT baseline by 8.6% zero-shot
+  and survive 95 rolling origins; LoRA fine-tuning improves MAE by 3.6% and the IC of
+  volatility changes by 10% but degrades calibration and does not improve any strategy.
+  A six-leg portfolio (option selling, arbitrage, index enhancement, trend, long
+  volatility, bond spread) reaches 8.07% CAGR / -2.24% MDD (Calmar 3.60) in-sample and
+  5.04% after honest haircuts, with margin usage, not volatility, as the binding constraint.
+authors:
+  - name: "TF3 research"
+version: "1.0.0"
+date-released: "2026-12-07"
+license: MIT
+keywords:
+  - time-series foundation model
+  - TimesFM
+  - Chinese futures
+  - volatility forecasting
+  - portfolio construction
+  - backtesting
+  - fine-tuning

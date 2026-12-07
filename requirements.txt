@@ -1,0 +1,18 @@
+# ---- 核心（跑回测 / 终端 / 组合） ----
+numpy>=2.0
+pandas>=2.2
+pyarrow>=16
+matplotlib>=3.8
+scipy>=1.13
+
+# ---- 数据抓取（可选，但 scripts/fetch_sample.py 需要） ----
+akshare>=1.14
+requests>=2.31
+
+# ---- TimesFM 3.0（纯 CPU 可跑；有 GPU 会自动用） ----
+torch>=2.2
+timesfm[torch]>=3.0.0
+huggingface_hub>=0.24
+
+# ---- 报告 ----
+PyMuPDF>=1.24

@@ -1,0 +1,163 @@
+<!doctype html><html><head><meta charset='utf-8'><style>body{font-family:'Microsoft YaHei',sans-serif;font-size:10.5pt;line-height:1.75;color:#1a202c;max-width:1020px;margin:0 auto;padding:24px 30px;}table{border-collapse:collapse;width:100%;margin:10px 0;font-size:9pt;}th,td{border:1px solid #cbd5e1;padding:5px 7px;}th{background:#eef2f7;}tr:nth-child(even){background:#f8fafc;}code{background:#f1f5f9;padding:1px 4px;border-radius:3px;font-size:9pt;}pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;font-size:8.5pt;overflow-x:auto;}img{max-width:100%;border:1px solid #e2e8f0;border-radius:6px;margin:10px 0;}h1{font-size:19pt;border-bottom:2px solid #1d4ed8;padding-bottom:6px;}h2{font-size:14pt;color:#1d4ed8;margin-top:22px;}h3{font-size:11.5pt;}blockquote{border-left:4px solid #93c5fd;background:#f8fafc;margin:8px 0;padding:6px 12px;color:#334155;}</style></head><body><h1>TimesFM 3.0 CPU 小规模微调实验报告（多协变量模式）</h1>
+<blockquote>日期 2026-11-29 ｜ 环境：CPU（16 线程，15.2 GB 内存，无 GPU）｜ torch 2.15.0+cpu</blockquote>
+<blockquote>代码 <code><repo>\finetune_timesfm3\code\</code>（ft_data.py / ft_train.py / ft_eval.py / ft_report.py）</blockquote>
+<blockquote>微调权重 <code><repo>\finetune_timesfm3\model_ft\</code>（<b>原模型在 <code>hf_cache</code> 里，一个字节都没改</b>）</blockquote>
+<h2>0. 结论先说</h2>
+<p><b>能跑通。</b> 在纯 CPU 上用 200 步、44 分钟、只解冻</p>
+<p>35.7M/331M 参数（11%）</p>
+<p>完成了一次真正的多协变量微调：验证集 pinball 损失从 0.02463 降到</p>
+<p>0.02364（20 步时最优，改善 4.0%）。</p>
+<p><b>但样本外没有赚到钱。</b> 2026 年起的测试期（训练完全没碰过）H=20：</p>
+<p>微调后 MAE 0.04023 vs 零样本 0.04077，</p>
+<p>改善 +1.3%，配对 z = +1.25（|z|<1.96 只能算「方向对」，不算有效）；</p>
+<p>而且<b>两者都不如随机游走</b>（0.03743）。微调方向是对的，但<b>样本外提升不显著</b>（换到实盘等于噪声）。</p>
+<p>这和第一阶段「价格打不过随机游走」、以及 §11.172「拆波段也打不过」是同一条结论。</p>
+<img src="figs/fig1_训练曲线.png" alt="图1">
+<h2>1. 做了什么（可复现的最小方案）</h2>
+<table>
+<tr><th>项目</th><th>具体做法</th></tr>
+<tr><td>底模</td><td><code>google/timesfm-3.0-pytorch</code>（330.7M 参数，patch 32 / 输出 64 / 9 分位）</td></tr>
+<tr><td>微调方式</td><td><b>只解冻最后 2 层 Transformer + 输出头 + 前置 ResBlock = 35.7M（11%）</b>，其余 89% 冻结</td></tr>
+<tr><td>前向路径</td><td><code>model.decode.__wrapped__</code>（把 <code>@torch.no_grad()</code> 摘掉）→ <b>和推理完全同一条路径</b>（RevIN、去趋势、拼接都用官方实现）</td></tr>
+<tr><td>损失</td><td>9 个分位数的 pinball（分位数）损失，horizon = 32 天</td></tr>
+<tr><td>优化</td><td>AdamW（层 5e-05 / 头 0.0001，wd 0.01）+ 余弦退火 + 梯度裁剪 1.0，batch 8</td></tr>
+<tr><td>数据</td><td>16 个有期权数据的商品 × 5 个协变量；训练窗 1672 个 / 验证窗 860 个，上下窗口 512 天</td></tr>
+<tr><td>时间切分</td><td>训练 ≤ 2024-12-31；验证 2025-01-01~2025-12-31；测试 ≥ 2026-01-01；<b>SR 完全没有进训练</b>，单独做「没见过的品种」测试</td></tr>
+<tr><td>共享存储</td><td>权重 1323 MB（safetensors + config.json + finetune_meta.json），不覆盖 HF 缓存</td></tr>
+</table>
+<h3>协变量（就是模型原生的 past-only covariates 通道）</h3>
+<table>
+<tr><th>#</th><th>字段</th><th>含义</th></tr>
+<tr><td>1</td><td><code>iv_atm_1</code></td><td>ATM IV</td></tr>
+<tr><td>2</td><td><code>skew25_1</code></td><td>25Δ skew</td></tr>
+<tr><td>3</td><td><code>rv20</code></td><td>RV20</td></tr>
+<tr><td>4</td><td><code>ts_slope</code></td><td>期限结构斜率</td></tr>
+<tr><td>5</td><td><code>iv_atm_pct252</code></td><td>IV 历史分位</td></tr>
+</table>
+<p>每个协变量都用<b>训练期</b>的均值/标准差标准化（测试期沿用同一套数字，不看未来）。</p>
+<h2>2. 训练过程（图1）</h2>
+<p>- 每步中位耗时 <b>10.3 秒</b>（batch 8，16 线程 CPU），200 步共 44 分钟；</p>
+<p>- 单步显存/内存峰值远低于 8.5 GB 可用内存，<b>没有 OOM</b>；</p>
+<p>- 训练 loss 在 0.00580~0.03301 之间波动（首 10 步均值</p>
+<p>  0.01244，末 10 步 0.01356）——</p>
+<p>  batch 只有 8，单步噪声很大，<b>要看验证集才准</b>；</p>
+<p>  梯度范数中位 0.02，没有爆炸；</p>
+<p>- 验证 loss 在 20 步达到最低后开始回升 → 标准的小样本过拟合信号，</p>
+<p>  所以只保留了最好那一版权重（存盘策略：验证改善才落盘）；</p>
+<p>- <b>数值稳定性</b>：200 步里有 5 步出现非有限梯度（fp32 + CPU + 512 天长窗口），</p>
+<p>  脚本会自动跳过这些步不更新；这是 CPU 上微调基础模型的真实摩擦，不建议在无人值守下跑。</p>
+<h2>3. 评估结果</h2>
+<p>协议：窗口 512 天、每 5 个交易日一个起点、每个时段每个品种最多 12 个起点、H=5 和 20 天；</p>
+<p>MAE 在<b>对数价格</b>上算（0.01 ≈ 1%）。</p>
+<h3>3.1 测试期（2026 起，训练没见过）</h3>
+<p>H=20：</p>
+<table>
+<tr><th>变体</th><th>MAE</th><th>vs 随机游走</th><th>方向命中</th><th>路径相关</th><th>z vs 零样本(带协变量)</th></tr>
+<tr><td>随机游走</td><td>0.03743</td><td>+0.0%</td><td>6%</td><td>+nan</td><td>+3.83</td></tr>
+<tr><td>AR(1)</td><td>0.03911</td><td>-4.5%</td><td>42%</td><td>-0.078</td><td>+1.25</td></tr>
+<tr><td>原始模型·无协变量</td><td>0.03912</td><td>-4.5%</td><td>44%</td><td>-0.042</td><td>+1.89</td></tr>
+<tr><td>原始模型·带协变量</td><td>0.04077</td><td>-8.9%</td><td>44%</td><td>-0.064</td><td>—</td></tr>
+<tr><td>微调后·带协变量</td><td>0.04023</td><td>-7.5%</td><td>43%</td><td>-0.070</td><td>+1.25</td></tr>
+</table>
+<p>H=5：</p>
+<table>
+<tr><th>变体</th><th>MAE</th><th>vs 随机游走</th><th>方向命中</th><th>路径相关</th><th>z vs 零样本(带协变量)</th></tr>
+<tr><td>随机游走</td><td>0.01927</td><td>+0.0%</td><td>7%</td><td>+nan</td><td>+2.41</td></tr>
+<tr><td>AR(1)</td><td>0.01942</td><td>-0.8%</td><td>51%</td><td>+0.013</td><td>+1.89</td></tr>
+<tr><td>原始模型·无协变量</td><td>0.01991</td><td>-3.3%</td><td>47%</td><td>-0.033</td><td>+1.27</td></tr>
+<tr><td>原始模型·带协变量</td><td>0.02033</td><td>-5.5%</td><td>51%</td><td>+0.021</td><td>—</td></tr>
+<tr><td>微调后·带协变量</td><td>0.02012</td><td>-4.4%</td><td>49%</td><td>-0.025</td><td>+0.95</td></tr>
+</table>
+<h3>3.2 没见过的品种（SR，2026 起）</h3>
+<p>H=20：</p>
+<table>
+<tr><th>变体</th><th>MAE</th><th>vs 随机游走</th><th>方向命中</th><th>路径相关</th><th>z vs 零样本(带协变量)</th></tr>
+<tr><td>随机游走</td><td>0.01613</td><td>+0.0%</td><td>0%</td><td>+nan</td><td>+0.57</td></tr>
+<tr><td>AR(1)</td><td>0.01601</td><td>+0.8%</td><td>42%</td><td>-0.099</td><td>+0.43</td></tr>
+<tr><td>原始模型·无协变量</td><td>0.01661</td><td>-3.0%</td><td>50%</td><td>+0.051</td><td>+0.47</td></tr>
+<tr><td>原始模型·带协变量</td><td>0.01681</td><td>-4.2%</td><td>50%</td><td>+0.035</td><td>—</td></tr>
+<tr><td>微调后·带协变量</td><td>0.01685</td><td>-4.4%</td><td>50%</td><td>+0.002</td><td>-0.15</td></tr>
+</table>
+<h3>3.3 训练期最后半年（应该会好，作为「拟合成功」的对照）</h3>
+<p>H=20：</p>
+<table>
+<tr><th>变体</th><th>MAE</th><th>vs 随机游走</th><th>方向命中</th><th>路径相关</th><th>z vs 零样本(带协变量)</th></tr>
+<tr><td>随机游走</td><td>0.02666</td><td>+0.0%</td><td>9%</td><td>+nan</td><td>-0.22</td></tr>
+<tr><td>AR(1)</td><td>0.02900</td><td>-8.7%</td><td>47%</td><td>+0.000</td><td>-3.51</td></tr>
+<tr><td>原始模型·无协变量</td><td>0.02685</td><td>-0.7%</td><td>46%</td><td>-0.037</td><td>-0.53</td></tr>
+<tr><td>原始模型·带协变量</td><td>0.02652</td><td>+0.5%</td><td>53%</td><td>+0.057</td><td>—</td></tr>
+<tr><td>微调后·带协变量</td><td>0.02615</td><td>+1.9%</td><td>55%</td><td>+0.050</td><td>+1.44</td></tr>
+</table>
+<h3>3.4 验证期 2025</h3>
+<p>H=20：</p>
+<table>
+<tr><th>变体</th><th>MAE</th><th>vs 随机游走</th><th>方向命中</th><th>路径相关</th><th>z vs 零样本(带协变量)</th></tr>
+<tr><td>随机游走</td><td>0.02575</td><td>+0.0%</td><td>7%</td><td>+nan</td><td>+3.04</td></tr>
+<tr><td>AR(1)</td><td>0.02620</td><td>-1.8%</td><td>48%</td><td>-0.057</td><td>+2.01</td></tr>
+<tr><td>原始模型·无协变量</td><td>0.02708</td><td>-5.2%</td><td>49%</td><td>+0.026</td><td>+1.68</td></tr>
+<tr><td>原始模型·带协变量</td><td>0.02795</td><td>-8.6%</td><td>47%</td><td>-0.002</td><td>—</td></tr>
+<tr><td>微调后·带协变量</td><td>0.02748</td><td>-6.7%</td><td>43%</td><td>-0.001</td><td>+2.44</td></tr>
+</table>
+<img src="figs/fig2_评估对比.png" alt="图2">
+<h2>4. 怎么读这些数字</h2>
+<p>1. <b>微调在验证期（2025）确实有效</b>：H=20 上 0.02748 vs</p>
+<p>   零样本 0.02795（z=+2.44，显著）；</p>
+<p>   到 2026 年测试期只剩 0.04023 vs 0.04077</p>
+<p>   （z=+1.25，不显著）。<b>时效性只有一年左右</b>，说明学到的是</p>
+<p>   2021~2025 那段商品行情的形态，不是通用规律。</p>
+<p>2. <b>协变量本身的贡献</b>：测试期 H=20 上，带协变量 vs 不带协变量</p>
+<p>   0.04077 vs 0.03912（-4.2%），</p>
+<p>   基本等于没有 —— 5 个期权侧协变量（IV/skew/RV/斜率/分位）对<b>价格</b>方向没帮助，</p>
+<p>   这和第一阶段「加协变量后价格预测更差（池化 z=−3.1）」的结论一致。</p>
+<p>3. <b>没见过的品种 SR 上没有增益</b>（3.2：z=-0.15，H=5 上</p>
+<p>   +0.43）：微调把模型往训练集 16 个品种的形态上拉，</p>
+<p>   跨品种泛化不了 —— 这是「小数据微调」的典型症状。</p>
+<p>4. <b>所有模型都打不过随机游走</b>：H=20 上零样本 / 微调 / AR(1) 全是负值。</p>
+<p>   价格本身没有可利用结构，换模型、换损失、换协变量都改不了这一点。</p>
+<p>5. <b>逐品种看是「互相抵消」</b>：测试期 H=20，16 个品种里微调变好 9 个、变差 7 个，</p>
+<p>   相对改善的中位数只有 +0.23%。最好的是 TA（+9.9%）、AL（+4.5%）、</p>
+<p>   MA（+4.4%），最差的是 AG（-3.3%）。也就是说模型学到了<b>某些品种的特有形态</b>，</p>
+<p>   而不是可迁移的规律 —— 这正是「按品种分模型」可能比「一个模型打天下」更有希望的原因。</p>
+<h2>5. 结论与建议</h2>
+<p><b>能做的事</b></p>
+<p>- ✅ CPU 上可复现地微调 TimesFM 3.0（36M 可训练参数，44 分钟一轮，可 nightly 跑）；</p>
+<p>- ✅ 微调权重独立存放、可加载（<code>TimesFM3Forecaster.from_pretrained('<repo>\finetune_timesfm3\model_ft')</code>）；</p>
+<p>- ✅ 训练-推理同路径，没有「训练用一套、上线用另一套」的坑。</p>
+<p><b>不值得做的事</b></p>
+<p>- ❌ 用微调去提升<b>价格</b>预测 —— 这次实验里样本外增益 +1.3%（z=+1.25，不显著），</p>
+<p>  而且微调后 / 零样本 / AR(1) 三个都还不如随机游走（0.03743）；</p>
+<p>- ❌ 指望 5 个期权协变量在价格上发挥作用 —— 测试期 H=20 上带协变量反而更差</p>
+<p>  （0.04077 vs 不带 0.03912，-4.2%）。</p>
+<p><b>如果还要继续，性价比更高的三条路</b></p>
+<p>1. <b>换预测对象</b>：把微调目标从「对数价格」换成<b>波动率 / 期限结构斜率 / 基差</b></p>
+<p>   （§11.172 里这三类才有真实可预测性：斜率 +8.5%、基差 +8.7%，都显著）。协变量换成</p>
+<p>   已实现波动、成交量、持仓量、日内高低价差 —— 这些是「解释波动」的真因子。</p>
+<p>2. <b>换微调方式</b>：全参 LoRA（r=8~16）而不是冻结 18 层；或者只用<b>单品种 + 更长历史</b>做</p>
+<p>   「专精模型」，避免跨品种互相拖累。</p>
+<p>3. <b>接进现有系统当特征</b>：微调模型的<b>分位数带宽</b>（q90−q10）本身是个不错的「不确定性特征」，</p>
+<p>   可以直接喂给组合的仓位/风控层，而不必要求它 MAE 更好。</p>
+<h2>6. 目录与复现</h2>
+<pre>
+<repo>\finetune_timesfm3\
+├─ code\ft_data.py     数据与窗口（16 品种 × 5 协变量，严格时间切分）
+├─ code\ft_train.py    微调主程序（--steps / --batch / --lr / --smoke）
+├─ code\ft_eval.py     零样本 vs 微调 四时段对照评估
+├─ code\ft_report.py   本报告
+├─ model_ft\           微调权重（config.json / model.safetensors / finetune_meta.json）
+├─ logs\               train_log.csv、train_meta.json、eval_summary.csv、eval_rows.csv
+└─ figs\               训练曲线、评估对比
+</pre>
+<pre>
+cd /d <repo>\finetune_timesfm3\code
+<repo>\.venv\Scripts\python.exe ft_train.py --steps 200 --batch 8    :: 约 44 分钟
+<repo>\.venv\Scripts\python.exe ft_eval.py                            :: 评估
+<repo>\.venv\Scripts\python.exe ft_report.py                          :: 出报告
+</pre>
+<h2>7. 术语小抄</h2>
+<p>- <b>微调（fine-tune）</b>：在预训练模型基础上用自己数据再训练几步；这里只放开最后几层，省算力也防过拟合。</p>
+<p>- <b>协变量（covariate）</b>：帮助预测的附加信息（IV、skew 等）。past-only = 只用历史值；</p>
+<p>  past-future = 连未来值也知道（只有日历、已知事件才满足）。</p>
+<p>- <b>pinball loss（分位数损失）</b>：预测分位数时的标准损失，= 分位数权重 × 残差的单边绝对值。</p>
+<p>- <b>RevIN</b>：按窗口做均值/方差归一化、输出时再反归一化，让模型不受量纲影响。</p>
+<p>- <b>配对 z 检验</b>：对每个起点算「基准误差 − 方法误差」，看这个差值的均值/标准差，|z|>1.96 才算显著。</p>
+<p>- <b>LoRA</b>：不改进原权重，只在旁边加小矩阵训练，显存/算力开销小得多。</p></body></html>

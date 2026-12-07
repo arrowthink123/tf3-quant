@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tf3 交易系统 · 可视化面板</title>
+<link rel="stylesheet" href="/static/style.css">
+<script>
+/* embed=1：被 V3 / C/S 窗口内嵌时只藏掉顶栏（V1 自己的行为完全不变） */
+if (/[?&]embed=1/.test(location.search)) {
+  var st = document.createElement('style');
+  st.textContent = '.top{display:none!important}.tabs{top:0!important}.drawer{top:0!important}';
+  document.head.appendChild(st);
+}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo">tf3</span>
+    <span class="sub">数据 · 品种 · 策略 · 交易 · 报告</span>
+    <a href="/v3" title="四策略透视（资金/收益/风险/对冲）"
+       style="font-size:11px;padding:2px 8px;border-radius:6px;background:#1c2a40;color:#4dd6e8;border:1px solid #2a4166;font-weight:700;text-decoration:none;margin-left:6px">V3</a>
+    <a href="/v2" title="图表版"
+       style="font-size:11px;padding:2px 8px;border-radius:6px;background:#141c28;color:#8496ad;border:1px solid #22304a;text-decoration:none;margin-left:4px">V2</a>
+    <a href="/trade" title="手动交易（下单）"
+       style="font-size:11px;padding:2px 8px;border-radius:6px;background:#3a2a10;color:#ffd166;border:1px solid #6b4e17;font-weight:700;text-decoration:none;margin-left:4px">交易</a>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="kpis">
+    <div class="kpi"><label>权益</label><b id="kpi-equity">-</b></div>
+    <div class="kpi"><label>当日</label><b id="kpi-pnl">-</b></div>
+    <div class="kpi"><label>持仓</label><b id="kpi-pos">-</b></div>
+    <div class="kpi"><label>成交</label><b id="kpi-fills">-</b></div>
+  </div>
+  <div class="clock"><span id="clock">--:--:--</span><i id="live-dot" class="dot"></i></div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-tab="data">数据</button>
+  <button class="tab" data-tab="products">品种</button>
+  <button class="tab" data-tab="strategy">策略</button>
+  <button class="tab" data-tab="trade">交易</button>
+  <button class="tab" data-tab="report">报告</button>
+</nav>
+
+<main id="view">
+  <!-- 数据 -->
+  <section class="tabpane active" id="pane-data">
+    <div class="cards" id="data-cards"></div>
+    <div class="grid2">
+      <div class="card"><h3>今日 tick（逐合约）</h3><div id="tick-chart" class="chart"></div></div>
+      <div class="card"><h3>库表新鲜度</h3><div id="tables"></div></div>
+    </div>
+    <div class="card"><h3>1 分钟线覆盖（bars1m_all）</h3><div id="bars-days"></div></div>
+    <div class="actions">
+      <button data-act="collect.start">启动采集</button>
+      <button data-act="collect.stop" class="ghost danger">停止采集</button>
+      <button data-act="pipeline.data">整合（collect+integrate）</button>
+    </div>
+  </section>
+
+  <!-- 品种 -->
+  <section class="tabpane" id="pane-products">
+    <div class="cards" id="prod-cards"></div>
+    <div class="grid2">
+      <div class="card"><h3>品种权重（1/σ × 打分）</h3><div id="prod-chart" class="chart"></div></div>
+      <div class="card"><h3>品种列表</h3><div id="prod-table"></div></div>
+    </div>
+    <div class="card"><h3>sleeve 权重（前 20）</h3><div id="sleeve-table"></div></div>
+    <div class="actions"><button data-act="pipeline.forecast">TimesFM 重算闸门</button>
+      <button data-act="pipeline.select">重新选品种</button></div>
+  </section>
+
+  <!-- 策略 -->
+  <section class="tabpane" id="pane-strategy">
+    <div class="cards" id="strat-cards"></div>
+    <div class="card"><h3>今日报单与到期盈亏（示意）</h3><div id="groups"></div></div>
+    <div class="grid2">
+      <div class="card"><h3>卖方信号（db 现算）</h3><div id="sig-table"></div></div>
+      <div class="card"><h3>被闸门拒掉的组</h3><div id="dropped"></div></div>
+    </div>
+    <div class="actions">
+      <button data-act="pipeline.plan" data-extra='{"plan_source":"regenerate"}'>重新出单</button>
+      <button data-act="pipeline.forecast">重算波动率闸门</button>
+    </div>
+  </section>
+
+  <!-- 交易 -->
+  <section class="tabpane" id="pane-trade">
+    <div class="cards" id="trade-cards"></div>
+    <div class="grid2">
+      <div class="card"><h3>持仓</h3><div id="pos-table"></div></div>
+      <div class="card"><h3>权益（时间序列）</h3><div id="equity-chart" class="chart"></div></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>成交流水</h3><div id="fill-table"></div></div>
+      <div class="card"><h3>执行事件</h3><div id="events"></div></div>
+    </div>
+    <div class="actions">
+      <button data-act="session.paper" data-extra='{"duration":60}'>跑纸面会话（60s）</button>
+      <button data-act="pipeline.execute" data-extra='{"duration":60}'>执行阶段（含记录/报告）</button>
+      <button data-act="guard.once" class="ghost">熔断体检</button>
+    </div>
+  </section>
+
+  <!-- 报告 -->
+  <section class="tabpane" id="pane-report">
+    <div class="cards" id="rep-cards"></div>
+    <div class="card"><h3>全链路段状态</h3><div id="stages"></div></div>
+    <div class="card"><h3>报告文件</h3><div id="rep-files"></div></div>
+    <div class="card"><h3>告警推送（离开电脑也能收到）</h3><div id="notify"></div>
+      <div class="actions" style="margin-top:10px">
+        <button data-act="notify.test">发测试消息</button>
+        <button data-act="notify.once" class="ghost">体检一次</button>
+        <button data-act="notify.loop" class="ghost">常驻告警（30s）</button>
+      </div></div>
+    <div class="actions">
+      <button data-act="report.full">生成全链路报告（含 PDF）</button>
+      <button data-act="pipeline.all" data-extra='{"duration":30,"plan_source":"regenerate"}'>跑完整链路</button>
+    </div>
+  </section>
+</main>
+
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <b id="job-name">任务</b><span id="job-status" class="badge">-</span>
+    <button class="ghost xs" id="drawer-close">关闭</button>
+  </div>
+  <pre id="job-log"></pre>
+</aside>
+
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3 id="md-title">确认执行</h3>
+    <div id="md-summary"></div>
+    <div id="md-warn"></div>
+    <label class="chk"><input type="checkbox" id="md-ack"> 我已核对最坏亏损与成交通道</label>
+    <div class="modal-actions">
+      <button class="ghost" id="md-cancel">取消</button>
+      <button class="ghost" id="md-rehearse">先演练（paper）</button>
+      <button id="md-ok" disabled>确认执行</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

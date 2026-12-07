@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tf3 量化终端 · V3 四策略透视</title>
+<link rel="stylesheet" href="/static/v3/v3.css">
+</head>
+<body>
+<header class="hd">
+  <div class="brand"><span class="logo">tf3</span><span class="ver">V3</span></div>
+  <div class="switch">
+    <a href="/" title="第一版">V1</a><a href="/v2" title="图表版">V2</a><a href="/v3" class="on">V3</a>
+    <a href="/trade" title="手动交易（下单）" style="color:#ffd166">交易</a>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="kpis" id="hkpis"></div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button class="tab on" data-tab="overview">总览</button>
+  <button class="tab" data-tab="legs">四策略明细分</button>
+  <button class="tab" data-tab="hedge">对冲关系</button>
+  <button class="tab" data-tab="pnl">收益分解</button>
+  <button class="tab" data-tab="capital">资金与情景</button>
+  <button class="tab" data-tab="live">实时面板 V1</button>
+  <button class="tab" data-tab="v2">图表版 V2</button>
+</nav>
+
+<main>
+  <!-- ==================== 总览 ==================== -->
+  <section class="pane on" id="p-overview">
+    <div class="toolbar">
+      <span class="lab">组合情景</span>
+      <div class="seg" id="ov-scen"></div>
+      <span class="lab">资金规模</span>
+      <div class="seg" id="ov-cap"></div>
+      <div class="seg" id="ov-cash">
+        <button data-v="1" class="on">含现金收益</button><button data-v="0">只算策略</button>
+      </div>
+      <span class="chip" id="ov-scen-note">-</span>
+    </div>
+    <div class="kpr" id="ov-kpr"></div>
+    <div class="kpr" id="ctp-kpr"></div>
+    <div class="grid g3" style="margin-bottom:12px">
+      <div class="card">
+        <h3>仿真柜台 · 持仓 <small id="ctp-pos-note">-</small>
+          <button class="btn" id="ctp-refresh" style="float:right;margin-top:-2px"
+                  title="查资金/持仓 + 订阅行情最新价 + 重算浮动盈亏">刷新持仓/盈亏</button></h3>
+        <div class="tbl-wrap" id="ctp-pos-tbl"></div>
+        <div class="tbl-wrap" id="ctp-pend-tbl"></div>
+      </div>
+      <div class="card">
+        <h3>今日交易清单 <small id="ctp-trd-note">成交 + 委托</small></h3>
+        <div class="tbl-wrap" id="ctp-trd-tbl"></div>
+        <div class="tbl-wrap" id="ctp-ord-tbl"></div>
+      </div>
+      <div class="card">
+        <h3>柜台主力合约 <small id="ctp-main-note">-</small></h3>
+        <div class="tbl-wrap" id="ctp-main-tbl"></div>
+      </div>
+    </div>
+
+    <div class="grid g21">
+      <div class="card">
+        <h3>组合长期净值 <small>起点 100 · 悬停看任意一天</small></h3>
+        <div class="chart tall" id="c-ov-nav"></div>
+      </div>
+      <div class="card">
+        <h3>资金怎么分的 <small>名义投入 / 总资金</small></h3>
+        <div class="chart sm" id="c-ov-alloc"></div>
+        <div id="ov-alloc-tbl" class="tbl-wrap"></div>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>回撤 <small>从最高点往下最深跌多少</small></h3>
+        <div class="chart" id="c-ov-dd"></div>
+      </div>
+      <div class="card">
+        <h3>收益是谁给的 <small>按年化收益额</small></h3>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <div class="chart sm" id="c-ov-contrib" style="flex:1 1 280px"></div>
+          <div class="chart sm" id="c-ov-contrib2" style="flex:0 0 190px"></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid g21">
+      <div class="card">
+        <h3>四条腿各自的长期净值 <small>起点 100 · 未加权重</small></h3>
+        <div class="chart tall" id="c-ov-legs"></div>
+      </div>
+      <div class="card">
+        <h3>风险是谁担的 <small>风险贡献占比</small></h3>
+        <div class="chart sm" id="c-ov-risk"></div>
+        <div class="chart sm" id="c-ov-corrm"></div>
+      </div>
+    </div>
+    <div class="grid g21">
+      <div class="card">
+        <h3>柜台净值曲线 + 按策略汇总持仓 <small id="ctp-eq-note">每次「同步仿真账户」记一个点</small></h3>
+        <div class="chart sm" id="c-ctp-eq"></div>
+        <div class="tbl-wrap" id="ctp-leg-tbl"></div>
+      </div>
+      <div class="card">
+        <h3>计划配仓（平衡版） <small id="ctp-plan-note">-</small></h3>
+        <div class="chart sm" id="c-ctp-plan"></div>
+        <div class="tbl-wrap" id="ctp-plan-tbl"></div>
+      </div>
+    </div>
+    <div class="grid g12">
+      <div class="card">
+        <h3>相关性矩阵 <small>-1 反过来走 · +1 一起走</small></h3>
+        <div id="ov-corr"></div>
+        <p class="note">越接近 0 越独立；负数表示「一个亏另一个赚」，这是组合能把回撤压下去的关键。</p>
+      </div>
+      <div class="card">
+        <h3>一句话看懂对冲</h3>
+        <ul class="insight" id="ov-insight"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 四策略明细 ==================== -->
+  <section class="pane" id="p-legs">
+    <div class="scards" id="leg-cards"></div>
+    <div class="card" style="margin-bottom:12px">
+      <h3>四策略全指标表 <small>点上面卡片可切换下方图表</small></h3>
+      <div class="tbl-wrap" id="leg-table"></div>
+      <p class="note" id="leg-note"></p>
+    </div>
+    <div class="grid g21">
+      <div class="card">
+        <h3><span id="leg-pick-name">-</span> 净值与回撤</h3>
+        <div class="chart tall" id="c-leg-nav"></div>
+        <div class="chart sm" id="c-leg-dd"></div>
+      </div>
+      <div class="card">
+        <h3>月度收益热力图 <small>红=赚 绿=亏</small></h3>
+        <div id="leg-heat"></div>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>年度收益 <small>按自然年</small></h3>
+        <div class="chart" id="c-leg-year"></div>
+      </div>
+      <div class="card">
+        <h3>这条腿的性格 <small>自动生成</small></h3>
+        <ul class="insight" id="leg-desc"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 对冲关系 ==================== -->
+  <section class="pane" id="p-hedge">
+    <div class="kpr" id="hd-kpr"></div>
+    <div class="grid g12">
+      <div class="card">
+        <h3>相关性矩阵 <small>日收益 · 全样本 985 天</small></h3>
+        <div id="hd-corr"></div>
+        <p class="note">对角线恒为 1；套利 ↔ 估值对冲为负，是唯一的天然对冲对。</p>
+      </div>
+      <div class="card">
+        <h3>对冲是怎么发生的</h3>
+        <ul class="insight" id="hd-insight"></ul>
+      </div>
+    </div>
+    <div class="grid g21">
+      <div class="card">
+        <h3>滚动 60 日相关性 <small>看相关性稳不稳</small></h3>
+        <div class="toolbar"><div class="seg" id="hd-roll-sel"></div></div>
+        <div class="chart tall" id="c-hd-roll"></div>
+      </div>
+      <div class="card">
+        <h3>两两互补度 <small>同向率越低越互补</small></h3>
+        <div class="tbl-wrap" id="hd-pairs"></div>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>组合最深的 5 段回撤 <small>谁在救场</small></h3>
+        <div class="tbl-wrap" id="hd-eps"></div>
+        <p class="note">「救场」= 这段区间里唯一赚钱的腿；四条腿的涨幅按未加权计。</p>
+      </div>
+      <div class="card">
+        <h3>组合最差 8 天 <small>当天各腿的贡献（加权后）</small></h3>
+        <div class="tbl-wrap" id="hd-worst"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 收益分解 ==================== -->
+  <section class="pane" id="p-pnl">
+    <div class="grid g21">
+      <div class="card">
+        <h3>累计贡献曲线 <small>每条腿为组合赚了多少（按当前资金）</small></h3>
+        <div class="chart tall" id="c-pnl-cum"></div>
+      </div>
+      <div class="card">
+        <h3>收益来源占比</h3>
+        <div class="chart" id="c-pnl-donut"></div>
+        <p class="note" id="pnl-donut-note"></p>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>近 24 个月的月度贡献 <small>每条腿每月赚/亏多少</small></h3>
+        <div class="chart tall" id="c-pnl-month"></div>
+      </div>
+      <div class="card">
+        <h3>性价比：每 1% 波动换多少收益</h3>
+        <div class="chart" id="c-pnl-eff"></div>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>逐年贡献表 <small>金额按当前资金规模</small></h3>
+        <div class="tbl-wrap" id="pnl-year"></div>
+      </div>
+      <div class="card">
+        <h3>组合月度收益热力图 <small>红=赚 绿=亏</small></h3>
+        <div id="pnl-heat"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 资金与情景 ==================== -->
+  <section class="pane" id="p-capital">
+    <div class="toolbar">
+      <span class="lab">情景</span>
+      <div class="seg" id="cap-scen"></div>
+      <span class="lab">总资金</span>
+      <div class="seg" id="cap-money"></div>
+    </div>
+    <div class="grid g21">
+      <div class="card">
+        <h3>每种策略动用多少钱、赚多少、担多少风险</h3>
+        <div class="tbl-wrap" id="cap-table"></div>
+      </div>
+      <div class="card">
+        <h3>保证金占用</h3>
+        <div class="chart" id="c-cap-gauge"></div>
+        <div class="tbl-wrap" id="cap-mini"></div>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>四个情景横向对比 <small>同为当前资金规模</small></h3>
+        <div class="tbl-wrap" id="cap-compare"></div>
+      </div>
+      <div class="card">
+        <h3>情景净值对比 <small>同一段行情、不同杠杆</small></h3>
+        <div class="chart tall" id="c-cap-nav"></div>
+      </div>
+    </div>
+    <div class="grid g2">
+      <div class="card">
+        <h3>仿真柜台账户 <small id="ctp-acct-note">-</small></h3>
+        <div class="tbl-wrap" id="ctp-acct-tbl"></div>
+      </div>
+      <div class="card">
+        <h3>100 万仿真资金能跑哪几条腿 <small>按计划的最小资金单位算</small></h3>
+        <div class="tbl-wrap" id="ctp-feasible"></div>
+        <p class="note">cs 一条腿 1 手 IM 就需要 136.8 万（全额股票 + 期货保证金），100 万只能先跑卖方 / 套利 / 趋势。</p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>口径与说明</h3>
+      <p class="note" id="cap-notes"></p>
+    </div>
+  </section>
+
+  <!-- ==================== 内嵌 B/S 页面 ==================== -->
+  <section class="pane" id="p-live">
+    <div class="toolbar">
+      <span class="lab"><b>B/S 实时面板（V1）</b> · 数据 / 品种 / 策略 / 交易 / 报告</span>
+      <button class="btn" data-frame="fr-v1">刷新</button>
+      <a class="btn" href="/" target="_blank" rel="noopener">新窗口打开</a>
+    </div>
+    <iframe class="embed" id="fr-v1" data-src="/?embed=1" title="B/S 实时面板 V1" loading="lazy"></iframe>
+  </section>
+
+  <section class="pane" id="p-v2">
+    <div class="toolbar">
+      <span class="lab"><b>B/S 图表版（V2）</b> · 权益曲线 / 采集热力 / 品种 / TimesFM / 策略篮子 / 资金持仓</span>
+      <button class="btn" data-frame="fr-v2">刷新</button>
+      <a class="btn" href="/v2" target="_blank" rel="noopener">新窗口打开</a>
+    </div>
+    <iframe class="embed" id="fr-v2" data-src="/v2?embed=1" title="B/S 图表版 V2" loading="lazy"></iframe>
+  </section>
+</main>
+
+<div id="tip"></div>
+<script src="/static/v2/charts.js"></script>
+<script src="/static/v3/app.js"></script>
+</body>
+</html>

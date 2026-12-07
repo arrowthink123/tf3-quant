@@ -1,0 +1,141 @@
+<!doctype html><html><head><meta charset='utf-8'><style>body{font-family:'Microsoft YaHei',sans-serif;font-size:11pt;line-height:1.85;color:#1a202c;max-width:1000px;margin:0 auto;padding:26px 32px;}table{border-collapse:collapse;width:100%;margin:12px 0;font-size:9.5pt;}th,td{border:1px solid #cbd5e1;padding:6px 8px;}th{background:#eef2f7;}tr:nth-child(even){background:#f8fafc;}code{background:#f1f5f9;padding:1px 4px;border-radius:3px;font-size:9.5pt;}pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;font-size:9pt;overflow-x:auto;}img{max-width:100%;border:1px solid #e2e8f0;border-radius:6px;margin:12px 0;}h1{font-size:20pt;border-bottom:2px solid #1d4ed8;padding-bottom:6px;}h2{font-size:15pt;color:#1d4ed8;margin-top:26px;}h3{font-size:12pt;}blockquote{border-left:4px solid #93c5fd;background:#f8fafc;margin:10px 0;padding:8px 14px;color:#334155;}</style></head><body><h1>大白话报告：AI 预测模型「微调」和「接进组合」到底有没有用</h1>
+<blockquote>2026-11-29 ｜ 对象：TimesFM 3.0（谷歌时序大模型，在本机 CPU 上跑）</blockquote>
+<blockquote>这一轮做了两件事：<b>A. 换个标准重新微调</b>；<b>B. 把预测真的接进组合里试</b></blockquote>
+<hr>
+<h2>一句话结论</h2>
+<table>
+<tr><th>问题</th><th>答案</th></tr>
+<tr><td>微调能提升预测吗？</td><td><b>2025 年能，2026 年不能。</b> 验证期准了 4.0%（统计显著），到了 2026 年反而差 5.6%</td></tr>
+<tr><td>之前说「早停指标用错了」，改对了吗？</td><td>改了，2025 年从 +3.7% 变成 <b>+4.0%</b>（更好），但 <b>2026 年照样不行</b> → 病根不在指标，在「样本外不认账」</td></tr>
+<tr><td>那这些预测还有用吗？</td><td><b>有用，但不是用来猜涨跌。</b> 用三个真实用法测下来，只有一条真的提升了组合：<b>「模型越看不懂，套利腿就减仓」</b>，Calmar 从 1.84 提到 <b>1.97</b>，最大回撤从 -1.13% 收到 <b>-0.99%</b></td></tr>
+<tr><td>斜率预测能当「跨期套利」信号吗？</td><td><b>不能。</b> 它和下一月涨跌的相关是 -0.06（还偏负），拿它做多空反而亏 6.9%/年</td></tr>
+<tr><td>波动预测能预判什么？</td><td><b>能预判「下个月会不会有大波动」</b>：相关 +0.30，85% 的月份方向都对</td></tr>
+<tr><td>不训练、只做「事后校准」能拿到那 4% 吗？</td><td><b>看目标</b>：斜率上能（+5.2%，z=+2.43，比微调还好）；波动率上不能（反而差 6.3%）</td></tr>
+</table>
+<p><b>一句话：这套模型不能告诉你「买什么」，但能告诉你「什么时候别下重手」。</b></p>
+<hr>
+<h2>A. 重新微调：把「打分标准」换成业务指标</h2>
+<h3>上次错在哪</h3>
+<p>上一轮微调用平均分位数损失（pinball）当打分标准，它对「分位数宽窄」很敏感。</p>
+<p>结果出现怪事：中位数预测变准了，但总分数变差 → 早停逻辑把有用的一步丢掉了。</p>
+<h3>这次怎么做</h3>
+<table>
+<tr><th>项目</th><th>内容</th></tr>
+<tr><td>预测对象</td><td>每个品种的 20 日波动率（对数）</td></tr>
+<tr><td>输入</td><td>512 天历史 + 5 个协变量（60 日波动、\</td><td>日收益\</td><td>、期权隐含波动率、期限结构斜率、持仓量）</td></tr>
+<tr><td>微调方式</td><td>全 20 层 LoRA（可训练 7.13M，占 2%）</td></tr>
+<tr><td><b>打分标准</b></td><td><b>改成「第 20 天的中位数预测误差」</b>（这才是业务上关心的）</td></tr>
+<tr><td>训练量</td><td>100 步、24 分钟、纯 CPU</td></tr>
+</table>
+<h3>结果</h3>
+<img src="figs/fig6_大白话_A.png" alt="图1">
+<table>
+<tr><th>时段</th><th>最笨的预测</th><th>原模型（带协变量）</th><th>微调后</th><th>微调 vs 原模型</th></tr>
+<tr><td>2025 年（验证）</td><td>0.2303</td><td>0.2033</td><td><b>0.1951</b></td><td><b>准了 +4.0%（z=+2.85，显著）</b></td></tr>
+<tr><td>2026 年（样本外）</td><td>0.1752</td><td><b>0.1587</b></td><td>0.1675</td><td>差了 5.6%（z=-2.06）</td></tr>
+</table>
+<p><b>怎么读</b>：微调确实让模型「学会了 2020–2025 年那波行情的样子」，所以在 2025 年特别灵；</p>
+<p>但行情一换（2026 年），学到的就变成了偏见，反而不如原来的通用模型。</p>
+<blockquote>这也解释了为什么「网上说微调有效」的案例多半只报验证期：<b>验证期是真的有效，只是保质期约一年。</b></blockquote>
+<hr>
+<h2>B. 把预测接进组合：三个用法，一个有用</h2>
+<p>现在系统里有四条腿：期权卖方（55%）、商品趋势（5%）、期权套利（30%）、股票选股（10%）。</p>
+<p>我们拿模型每月给出的「波动率预测 + 斜率预测 + 不确定区间」试了三种用法。</p>
+<h3>用法 1：波动预测高 → 全仓/卖方减仓</h3>
+<p>思路：模型说下个月要乱，就少下注。</p>
+<p>结果：<b>没用，甚至略差</b>（Calmar 1.73 vs 原 1.84）。</p>
+<p>原因：这份组合本身的波动只有 1.5%、杠杆很低，风险主要来自选股和套利，不是方向性波动。</p>
+<h3>用法 2：模型「看不懂」→ 套利腿减权（✅ 唯一有效）</h3>
+<p>思路：模型给斜率预测时，会附带一个区间（q90−q10）。<b>区间越宽 = 它越没把握</b>。</p>
+<p>那就按「没把握程度」给套利腿打折。</p>
+<img src="figs/fig7_大白话_B.png" alt="图2">
+<table>
+<tr><th>方案</th><th>年化</th><th>波动</th><th>最大回撤</th><th>Calmar</th></tr>
+<tr><td>原组合</td><td>2.07%</td><td>1.57%</td><td>-1.13%</td><td>1.84</td></tr>
+<tr><td>弱档（k=0.3）</td><td>2.02%</td><td>1.51%</td><td>-1.07%</td><td>1.89</td></tr>
+<tr><td>中档（k=0.5）</td><td>2.00%</td><td>1.48%</td><td>-1.04%</td><td>1.92</td></tr>
+<tr><td><b>强档（k=0.8）</b></td><td>1.96%</td><td>1.44%</td><td><b>-0.99%</b></td><td><b>1.97</b></td></tr>
+</table>
+<p><b>每年少赚一点点（0.11 个百分点），但回撤明显变小，性价比反而更高。</b></p>
+<p>这条可以直接落地：写进 <code>portfolio/config.yaml</code> 的套利腿风险预算。</p>
+<h3>用法 3：斜率预测 → 做多近月、做空远月（❌ 不成立）</h3>
+<p>思路：斜率预测高的品种「近月贵」，做多它、做空斜率预测低的。</p>
+<p>结果：<b>一年亏 6.9%</b>（Calmar −0.22）。</p>
+<p>原因查清楚了（图3②）：<b>这个斜率是「期权隐含波动率的期限结构」，不是「期货跨月价差」</b>，</p>
+<p>两者不是一回事。它和下一月期货涨跌的相关只有 -0.06 —— 拿它当跨期信号是用错了工具。</p>
+<img src="figs/fig8_大白话_IC.png" alt="图3">
+<h3>但有一个真正的价值：它知道「什么时候会乱」</h3>
+<table>
+<tr><th>预测</th><th>对什么有预测力</th><th>相关</th><th>方向对的比例</th></tr>
+<tr><td>波动率预测</td><td>下个月涨跌幅的<b>绝对值</b>（会不会乱）</td><td><b>+0.30</b></td><td><b>85%</b></td></tr>
+<tr><td>斜率预测</td><td>下个月涨跌幅的<b>方向</b>（涨还是跌）</td><td>-0.06</td><td>38%</td></tr>
+<tr><td>斜率区间宽度</td><td>下个月涨跌幅的绝对值</td><td>+0.16</td><td>—</td></tr>
+</table>
+<blockquote>这就是「天气预报」和「算命」的区别：<b>能预报明天会不会下暴雨，不能预报明天涨不涨。</b></blockquote>
+<hr>
+<h2>C. 补测：不训练，只在输出上做「事后校准」，能拿到那 4% 吗</h2>
+<p>思路：微调在 2025 年把预测推准了 4%。如果那只是「系统性偏差」，用<b>几行最小二乘</b>就能修掉，</p>
+<p>成本几分钟、不碰模型、没有过拟合风险。四种校准<b>全部只用 2025 年拟合</b>，再拿到 2026 年考。</p>
+<h3>C.1 波动率（log RV20，H=20）</h3>
+<table>
+<tr><th>方案</th><th>2025 年 MAE</th><th>2026 年 MAE</th><th>比原始</th><th>配对 z</th></tr>
+<tr><td>不校准（原始）</td><td>0.2850</td><td>0.2571</td><td>+0.0%</td><td>—</td></tr>
+<tr><td>线性校准 y=a·ŷ+b</td><td>0.2752</td><td>0.2733</td><td>-6.3%</td><td>-9.13</td></tr>
+<tr><td>收缩到上期值</td><td>0.2737</td><td>0.2666</td><td>-3.7%</td><td>-12.73</td></tr>
+<tr><td>先收缩再线性</td><td>0.2746</td><td>0.2723</td><td>-5.9%</td><td>-9.60</td></tr>
+<tr><td>滚动线性（只用当日之前）</td><td>—</td><td>0.2634</td><td>-2.5%</td><td>-6.72</td></tr>
+</table>
+<p><b>结论：全部更差。</b> 原因很直白：2025 年模型平均<b>高估</b> 0.043，2026 年平均<b>低估</b> 0.024 ——</p>
+<p>偏差的方向在两年之间<b>翻了个符号</b>，任何用 2025 拟合出来的修正，到了 2026 都是反向操作。</p>
+<p>所以「微调在 2025 年的那 +4%」不是可修的偏差，而是<b>赶上了那一年的行情</b>。</p>
+<h3>C.2 期限结构斜率（H=20）</h3>
+<table>
+<tr><th>方案</th><th>2025 年 MAE</th><th>2026 年 MAE</th><th>比原始</th><th>配对 z</th></tr>
+<tr><td>不校准（原始）</td><td>0.6522</td><td>1.0554</td><td>+0.0%</td><td>—</td></tr>
+<tr><td>线性校准 y=a·ŷ+b</td><td>0.6527</td><td>1.0000</td><td>+5.2%</td><td>+2.43</td></tr>
+<tr><td>收缩到上期值</td><td>0.6229</td><td>0.9847</td><td>+6.7%</td><td>-0.30</td></tr>
+<tr><td>先收缩再线性</td><td>0.6472</td><td>0.9933</td><td>+5.9%</td><td>+2.06</td></tr>
+<tr><td>滚动线性（只用当日之前）</td><td>—</td><td>1.0080</td><td>+4.5%</td><td>+1.22</td></tr>
+</table>
+<p><b>结论：这次反过来 —— 校准有效</b>（线性校准 +5.2%，z=+2.43），</p>
+<p>而且<b>比微调好</b>（微调在同一个测试集上反而差 1.5%）。</p>
+<p>斜率的偏差是「稳定的偏移」，所以几行代码就能修掉，不需要训模型。</p>
+<h3>C.3 附带发现：区间宽度可以校准</h3>
+<p>模型给的 90% 区间明显偏窄（2025 年真实命中率只有 54%），</p>
+<p>乘一个系数后就正常了：</p>
+<table>
+<tr><th>目标</th><th>校准前覆盖率（2025 / 2026）</th><th>校准后（2025 / 2026）</th><th>系数 c</th></tr>
+<tr><td>波动率</td><td>54% / 65%</td><td>80% / 87%</td><td>1.70</td></tr>
+<tr><td>斜率</td><td>69% / 57%</td><td>79% / 64%</td><td>1.30</td></tr>
+</table>
+<p><b>这是本轮最便宜的一条改进</b>：不训练，只把区间乘以 1.3~1.7，就能让「风险刻度」变得可信。</p>
+<h2>D. 建议（按性价比排序）</h2>
+<p>1. <b>立刻可做</b>：把「带宽 → 套利腿降权」写进组合配置（k=0.5~0.8），影子账本并行 1 个月；</p>
+<p>2. <b>值得做</b>：把波动率预测接到<b>杠杆开关</b>上（现在是 1.5x 杠杆 + 现金理财，波动预测高的时候降到 1.2x）；</p>
+<p>3. <b>不要再做</b>：用斜率预测做方向/跨期（已证伪）；继续在 CPU 上拧微调超参（试了 5 个学习率，方向一致）；</p>
+<p>4. <b>可选</b>：把微调当作「一年一换的本地化模型」，每年用最近 2 年数据重训一次（成本 24 分钟）；</p>
+<p>5. <b>零成本</b>（C 节结论）：斜率直接用「零样本 + 线性校准」，省掉微调；区间宽度乘 1.3~1.7 再用。</p>
+<h2>E. 文件在哪</h2>
+<pre>
+<repo>\finetune_timesfm3\02_大白话_微调与落地.pdf   ← 本报告
+<repo>\finetune_timesfm3\model_lora_rv\            ← 用「中位数误差」早停训出来的模型
+<repo>\portfolio\tf_forecast_db.py                  ← 每月生成波动/斜率预测
+<repo>\portfolio\tf_overlay.py                      ← 三个用法的回测
+<repo>\portfolio\out\tf_overlay.csv                ← 各方案年化/回撤/Calmar
+<repo>\portfolio\out\tf_forecast_ic.csv            ← 预测力诊断
+</pre>
+<p>复现：</p>
+<pre>
+cd /d <repo>
+.venv\Scripts\python.exe -m portfolio.tf_forecast_db --start 2022-06-30
+.venv\Scripts\python.exe -m portfolio.tf_overlay
+.venv\Scripts\python.exe finetune_timesfm3\code\ft_plain_report.py
+</pre>
+<h2>F. 术语小抄（大白话）</h2>
+<p>- <b>微调</b>：拿已经会看走势的通用模型，用我们自己的数据再教它几十步。</p>
+<p>- <b>LoRA</b>：不动原模型，只在每层旁边加两个小本子记「这次要改什么」，省算力。</p>
+<p>- <b>早停</b>：训练时不停看验证集，变差就停下，取最好的那一版。</p>
+<p>- <b>pinball 损失</b>：预测分位数时的打分方式，关心「区间画得准不准」。</p>
+<p>- <b>Calmar</b>：一年赚多少 ÷ 最大回撤多少，衡量「赚得稳不稳」。</p>
+<p>- <b>带宽（q90−q10）</b>：模型给出的 90% 把握区间有多宽，宽 = 它自己也没底。</p>
+<p>- <b>IC</b>：预测值和实际值的排序相关性，0 = 瞎猜，0.3 = 相当有用。</p></body></html>

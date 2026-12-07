@@ -1,0 +1,158 @@
+<!doctype html><html><head><meta charset='utf-8'><style>body{font-family:'Microsoft YaHei',sans-serif;font-size:10.5pt;line-height:1.75;color:#1a202c;max-width:1020px;margin:0 auto;padding:24px 30px;}table{border-collapse:collapse;width:100%;margin:10px 0;font-size:9pt;}th,td{border:1px solid #cbd5e1;padding:5px 7px;}th{background:#eef2f7;}tr:nth-child(even){background:#f8fafc;}code{background:#f1f5f9;padding:1px 4px;border-radius:3px;font-size:9pt;}pre{background:#0f172a;color:#e2e8f0;padding:10px;border-radius:6px;font-size:8.5pt;overflow-x:auto;}img{max-width:100%;border:1px solid #e2e8f0;border-radius:6px;margin:10px 0;}h1{font-size:19pt;border-bottom:2px solid #1d4ed8;padding-bottom:6px;}h2{font-size:14pt;color:#1d4ed8;margin-top:22px;}h3{font-size:11.5pt;}blockquote{border-left:4px solid #93c5fd;background:#f8fafc;margin:8px 0;padding:6px 12px;color:#334155;}</style></head><body><h1>第二轮：LoRA 微调 × 波动率 / 期限结构斜率（TimesFM 3.0 · CPU）</h1>
+<blockquote>日期 2026-11-29 ｜ 承接第一轮（价格目标，见 <code>00_微调报告.md</code>）</blockquote>
+<blockquote>代码 <code><repo>\finetune_timesfm3\code\ft_data2.py / ft_lora_train.py / ft_eval2.py / ft_report2.py</code></blockquote>
+<blockquote>权重 <code>model_lora_rv_noimprove\</code>、<code>model_lora_slope_noimprove\</code>（LoRA 已合并，标准格式）</blockquote>
+<h2>0. 结论先说</h2>
+<p>**这一轮做了用户建议的前两步：①换预测对象（价格 → 波动率/斜率）；②换微调方式（半冻结 → 全 20 层 LoRA）。</p>
+<p>结果是「换目标对了，换微调方式没救」。**</p>
+<table>
+<tr><th>问题</th><th>答案</th></tr>
+<tr><td>换目标对了吗？</td><td><b>对了</b>。零样本+协变量在波动率上测试期比「持续性」好 <b>+9.5%</b>（IC(水平) 0.811、IC(变化) 0.504），斜率好 <b>+8.1%</b></td></tr>
+<tr><td>协变量有用吗？</td><td><b>波动率上有用</b>（带 vs 不带 +7.4%）；斜率上没用（-0.8%）</td></tr>
+<tr><td>LoRA 微调有提升吗？</td><td><b>没有</b>。波动率：比持续性 +4.2%，但<b>比零样本差 -5.2%</b>（z=-2.21）；斜率：比持续性 +7.5%，比零样本差 -0.7%（z=-1.36）</td></tr>
+<tr><td>那微调完全没用？</td><td>不是。波动率上<b>验证期（2025）</b>中位数 MAE 改善 +3.7%（z=+2.67），但到 2026 年就反向了 —— 和第一轮价格一模一样的「一年保质期」</td></tr>
+</table>
+<p>一句话：**TimesFM 3.0 的零样本在这两个目标上已经接近上限，再用 LoRA 微调只是把它从「刚好」推到「过拟合」；</p>
+<p>真正有价值的是「换对目标 + 带上协变量」，而不是继续训练。**</p>
+<img src="figs/fig3_lora_训练曲线.png" alt="图1">
+<h2>1. 这一轮改了什么</h2>
+<table>
+<tr><th>维度</th><th>第一轮</th><th><b>第二轮（本轮）</b></th></tr>
+<tr><td>预测目标</td><td>对数价格（已证伪）</td><td><b>波动率 log(RV20) / 期限结构斜率</b></td></tr>
+<tr><td>协变量</td><td>5 个期权侧指标</td><td><b>解释波动/斜率的因子</b>：RV60、\</td><td>日收益\</td><td>、IV、斜率、log(OI)</td></tr>
+<tr><td>微调方式</td><td>只解冻最后 2 层 + 头（35.7M，10.8%）</td><td><b>全 20 层加 LoRA（r=8, α=16）+ 头/ResBlock</b>，可训练 7.13M（2.13%）</td></tr>
+<tr><td>存盘</td><td>半冻结模型</td><td><b>LoRA 合并回主干</b>，存成标准 TimesFM3Torch（<code>from_pretrained</code> 直接可加载）</td></tr>
+</table>
+<h2>2. 训练：LoRA 跑得动，但验证集一次都没赢过</h2>
+<p>- 波动率 log(RV20)：80 步 / 20 分钟，可训练 7.13M（2.13%）；验证 pinball 0.10612 → 最好 0.10612（出现在第 0 步 = <b>零样本本身</b>）</p>
+<p>- 期限结构斜率 ts_slope：60 步 / 21 分钟，可训练 7.13M（2.13%）；验证 pinball 0.09149 → 最好 0.09149（出现在第 0 步 = <b>零样本本身</b>）</p>
+<p>- 每步 10~13 秒（batch 8，16 线程 CPU），全程无 OOM；</p>
+<p>- <b>验证 pinball 从第 1 步起就压在零样本基准之上</b>，之后在 ±1% 内横盘 —— 早停逻辑因此保留了零样本那一版，</p>
+<p>  训练出来的权重另存为 <code>*_noimprove</code> 备查（不是我们想要的「更好」，但是事实）；</p>
+<p>- 试过 lr 1e-3 / 3e-4 / 5e-4 / 1e-4：<b>lr 越大越差</b>，1e-4 时最接近零样本，仍然没有超越。</p>
+<img src="figs/fig4_lora_评估对比.png" alt="图2">
+<h2>3. 结果明细（H=20）</h2>
+<h3>3.1 波动率 log(RV20) · 测试期 2026 起</h3>
+<table>
+<tr><th>变体</th><th>MAE</th><th>vs 持续性</th><th>IC(水平)</th><th>IC(变化)</th><th>方向命中</th><th>z vs 零样本</th></tr>
+<tr><td>持续性(上期值)</td><td>0.1752</td><td>+0.0%</td><td>+0.781</td><td>+nan</td><td>0%</td><td>-3.13</td></tr>
+<tr><td>AR(1)</td><td>0.1710</td><td>+2.4%</td><td>+0.806</td><td>+0.432</td><td>66%</td><td>-2.55</td></tr>
+<tr><td>零样本·无协变量</td><td>0.1713</td><td>+2.2%</td><td>+0.776</td><td>+0.299</td><td>61%</td><td>-3.03</td></tr>
+<tr><td>零样本·带协变量</td><td>0.1587</td><td>+9.5%</td><td>+0.811</td><td>+0.504</td><td>68%</td><td>—</td></tr>
+<tr><td>LoRA微调·带协变量</td><td>0.1678</td><td>+4.2%</td><td>+0.822</td><td>+0.511</td><td>65%</td><td>-2.21</td></tr>
+</table>
+<p>H=5：</p>
+<table>
+<tr><th>变体</th><th>MAE</th><th>vs 持续性</th><th>IC(水平)</th><th>IC(变化)</th><th>方向命中</th><th>z vs 零样本</th></tr>
+<tr><td>持续性(上期值)</td><td>0.0798</td><td>+0.0%</td><td>+0.946</td><td>+nan</td><td>0%</td><td>-1.14</td></tr>
+<tr><td>AR(1)</td><td>0.0850</td><td>-6.6%</td><td>+0.945</td><td>+0.045</td><td>51%</td><td>-3.40</td></tr>
+<tr><td>零样本·无协变量</td><td>0.0801</td><td>-0.4%</td><td>+0.947</td><td>+0.183</td><td>58%</td><td>-1.52</td></tr>
+<tr><td>零样本·带协变量</td><td>0.0776</td><td>+2.7%</td><td>+0.954</td><td>+0.403</td><td>64%</td><td>—</td></tr>
+<tr><td>LoRA微调·带协变量</td><td>0.0824</td><td>-3.3%</td><td>+0.955</td><td>+0.404</td><td>60%</td><td>-3.14</td></tr>
+</table>
+<h3>3.2 期限结构斜率 · 测试期 2026 起</h3>
+<table>
+<tr><th>变体</th><th>MAE</th><th>vs 持续性</th><th>IC(水平)</th><th>IC(变化)</th><th>方向命中</th><th>z vs 零样本</th></tr>
+<tr><td>持续性(上期值)</td><td>0.8567</td><td>+0.0%</td><td>+0.492</td><td>+nan</td><td>0%</td><td>-1.92</td></tr>
+<tr><td>AR(1)</td><td>0.7820</td><td>+8.7%</td><td>+0.452</td><td>+0.373</td><td>57%</td><td>+0.33</td></tr>
+<tr><td>零样本·无协变量</td><td>0.7800</td><td>+8.9%</td><td>+0.488</td><td>+0.238</td><td>57%</td><td>+0.37</td></tr>
+<tr><td>零样本·带协变量</td><td>0.7872</td><td>+8.1%</td><td>+0.457</td><td>+0.302</td><td>57%</td><td>—</td></tr>
+<tr><td>LoRA微调·带协变量</td><td>0.7928</td><td>+7.5%</td><td>+0.433</td><td>+0.288</td><td>56%</td><td>-1.36</td></tr>
+</table>
+<p>H=5：</p>
+<table>
+<tr><th>变体</th><th>MAE</th><th>vs 持续性</th><th>IC(水平)</th><th>IC(变化)</th><th>方向命中</th><th>z vs 零样本</th></tr>
+<tr><td>持续性(上期值)</td><td>0.5014</td><td>+0.0%</td><td>+0.583</td><td>+nan</td><td>0%</td><td>-2.57</td></tr>
+<tr><td>AR(1)</td><td>0.4706</td><td>+6.2%</td><td>+0.685</td><td>+0.393</td><td>60%</td><td>-1.34</td></tr>
+<tr><td>零样本·无协变量</td><td>0.4470</td><td>+10.9%</td><td>+0.700</td><td>+0.403</td><td>64%</td><td>+0.71</td></tr>
+<tr><td>零样本·带协变量</td><td>0.4552</td><td>+9.2%</td><td>+0.672</td><td>+0.390</td><td>61%</td><td>—</td></tr>
+<tr><td>LoRA微调·带协变量</td><td>0.4583</td><td>+8.6%</td><td>+0.668</td><td>+0.359</td><td>61%</td><td>-0.93</td></tr>
+</table>
+<h3>3.3 验证期 2025（「一年保质期」的证据）</h3>
+<p>波动率 H=20：微调 0.1959 vs 零样本 0.2033</p>
+<p>（改善 +3.7%，<b>z=+2.67 显著</b>）→ 同一个模型在 2026 年反而比零样本差</p>
+<p><b>5.2%</b>。</p>
+<p>斜率 H=20：</p>
+<table>
+<tr><th>变体</th><th>MAE</th><th>vs 持续性</th><th>IC(水平)</th><th>IC(变化)</th><th>方向命中</th><th>z vs 零样本</th></tr>
+<tr><td>持续性(上期值)</td><td>0.5375</td><td>+0.0%</td><td>+0.487</td><td>+nan</td><td>5%</td><td>-1.40</td></tr>
+<tr><td>AR(1)</td><td>0.5318</td><td>+1.1%</td><td>+0.325</td><td>+0.359</td><td>58%</td><td>-1.66</td></tr>
+<tr><td>零样本·无协变量</td><td>0.5143</td><td>+4.3%</td><td>+0.453</td><td>+0.352</td><td>57%</td><td>-0.88</td></tr>
+<tr><td>零样本·带协变量</td><td>0.5048</td><td>+6.1%</td><td>+0.436</td><td>+0.328</td><td>58%</td><td>—</td></tr>
+<tr><td>LoRA微调·带协变量</td><td>0.5073</td><td>+5.6%</td><td>+0.443</td><td>+0.344</td><td>58%</td><td>-0.55</td></tr>
+</table>
+<img src="figs/fig5_lora_IC.png" alt="图3">
+<h2>4. 「验证集没赢」却「中位数变好」——指标打架的解释</h2>
+<p>这不是矛盾，是<b>早停指标选错了</b>：</p>
+<p>- 训练时用 <b>9 个分位数的 pinball 平均</b>做验证指标 → 它对「分位数校准」很敏感；</p>
+<p>  微调把中位数推准了，但把 q10/q90 的宽度拉歪了，两相抵消后 pinball 反而略差；</p>
+<p>- 业务上我们关心的是<b>中位数 MAE / IC</b>，这一项在验证期确实改善了 +3.7%。</p>
+<p>教训（写进流程）：<b>微调早停要用业务指标（中位数 MAE 或 IC），不要用平均 pinball。</b></p>
+<h2>5. 决策层面的检验</h2>
+<h3>5.1 波动择时：预测的 RV 准不准，直接看组合表现</h3>
+<p>规则：每天按 1/预测RV 分配横截面权重（做多「实际波动低于预期」的品种），只换预测来源。</p>
+<table>
+<tr><th>时段</th><th>预测来源</th><th>Sharpe</th><th>日均 bp</th><th>最大回撤 bp</th></tr>
+<tr><td>测试期 2026 起</td><td>AR(1)</td><td>2.04</td><td>491.9</td><td>-29349</td></tr>
+<tr><td>测试期 2026 起</td><td>LoRA微调·带协变量</td><td>2.06</td><td>497.0</td><td>-29287</td></tr>
+<tr><td>测试期 2026 起</td><td>持续性(上期值)</td><td>1.94</td><td>469.7</td><td>-29953</td></tr>
+<tr><td>测试期 2026 起</td><td>零样本·带协变量</td><td>2.02</td><td>488.1</td><td>-29632</td></tr>
+<tr><td>训练期最后半年</td><td>AR(1)</td><td>2.05</td><td>473.3</td><td>-26425</td></tr>
+<tr><td>训练期最后半年</td><td>LoRA微调·带协变量</td><td>2.16</td><td>497.6</td><td>-26680</td></tr>
+<tr><td>训练期最后半年</td><td>持续性(上期值)</td><td>1.78</td><td>415.0</td><td>-26446</td></tr>
+<tr><td>训练期最后半年</td><td>零样本·带协变量</td><td>2.05</td><td>472.9</td><td>-26643</td></tr>
+<tr><td>验证期 2025</td><td>AR(1)</td><td>2.26</td><td>573.2</td><td>-35517</td></tr>
+<tr><td>验证期 2025</td><td>LoRA微调·带协变量</td><td>2.35</td><td>596.0</td><td>-35425</td></tr>
+<tr><td>验证期 2025</td><td>持续性(上期值)</td><td>2.10</td><td>532.7</td><td>-36146</td></tr>
+<tr><td>验证期 2025</td><td>零样本·带协变量</td><td>2.31</td><td>585.8</td><td>-35598</td></tr>
+</table>
+<p>读法：三种预测来源的 Sharpe 都在 2.0 附近、差距 <0.1 —— 说明在这个（比较粗的）overlay 里，</p>
+<p><b>预测精度的小幅改善被换手/权重噪声吃掉了</b>。要让 RV 预测真正变现，需要在「什么时候降杠杆」上做，</p>
+<p>而不是在横截面权重上做。</p>
+<h3>5.2 分位数带宽 q90−q10 能不能当「不确定性」用</h3>
+<table>
+<tr><th>目标</th><th>时段</th><th>模型</th><th>平均带宽</th><th>带宽 vs 误差</th><th>带宽 vs 实际水平</th></tr>
+<tr><td>波动率 log(RV20)</td><td>测试期 2026 起</td><td>零样本·带协变量</td><td>0.597</td><td>+0.074</td><td>+0.626</td></tr>
+<tr><td>波动率 log(RV20)</td><td>测试期 2026 起</td><td>LoRA微调·带协变量</td><td>0.594</td><td>+0.120</td><td>+0.579</td></tr>
+<tr><td>波动率 log(RV20)</td><td>训练期最后半年</td><td>零样本·带协变量</td><td>0.497</td><td>+0.204</td><td>+0.013</td></tr>
+<tr><td>波动率 log(RV20)</td><td>训练期最后半年</td><td>LoRA微调·带协变量</td><td>0.498</td><td>+0.215</td><td>+0.008</td></tr>
+<tr><td>波动率 log(RV20)</td><td>验证期 2025</td><td>零样本·带协变量</td><td>0.530</td><td>+0.051</td><td>+0.275</td></tr>
+<tr><td>波动率 log(RV20)</td><td>验证期 2025</td><td>LoRA微调·带协变量</td><td>0.530</td><td>+0.033</td><td>+0.268</td></tr>
+<tr><td>期限结构斜率 ts_slope</td><td>测试期 2026 起</td><td>零样本·带协变量</td><td>1.764</td><td>+0.482</td><td>+0.252</td></tr>
+<tr><td>期限结构斜率 ts_slope</td><td>测试期 2026 起</td><td>LoRA微调·带协变量</td><td>1.740</td><td>+0.509</td><td>+0.252</td></tr>
+<tr><td>期限结构斜率 ts_slope</td><td>训练期最后半年</td><td>零样本·带协变量</td><td>1.143</td><td>+0.717</td><td>-0.311</td></tr>
+<tr><td>期限结构斜率 ts_slope</td><td>训练期最后半年</td><td>LoRA微调·带协变量</td><td>1.132</td><td>+0.701</td><td>-0.308</td></tr>
+<tr><td>期限结构斜率 ts_slope</td><td>验证期 2025</td><td>零样本·带协变量</td><td>1.461</td><td>+0.697</td><td>+0.219</td></tr>
+<tr><td>期限结构斜率 ts_slope</td><td>验证期 2025</td><td>LoRA微调·带协变量</td><td>1.447</td><td>+0.739</td><td>+0.211</td></tr>
+</table>
+<p>- <b>斜率目标</b>：带宽与误差的 Spearman 高达 <b>+0.48~+0.74</b> —— 模型「知道自己什么时候不确定」，</p>
+<p>  这是可以直接接进风控的（带宽大 → 该腿降权）；</p>
+<p>- <b>波动率目标</b>：带宽与未来 RV 水平强相关（+0.6 左右），但与误差只有 +0.07~+0.12 ——</p>
+<p>  它更像「一个波动率特征」而不是「误差预报器」。</p>
+<h2>6. 结论与建议</h2>
+<p><b>可以落地的（本轮真正的产出）</b></p>
+<p>1. <b>不做微调，直接用零样本 + 协变量</b>预测 RV / 斜率：</p>
+<p>   测试期相对持续性 +9.5% / +8.1%，IC(变化) 0.50 / 0.30，比 AR(1) 好一档；</p>
+<p>2. <b>把斜率模型的带宽接进风控</b>（带宽 vs 误差 +0.48~+0.74）；</p>
+<p>3. <b>把 RV 预测当「水位」而不是「信号」</b>：它告诉你要不要降杠杆，而不是告诉你买哪个。</p>
+<p><b>不建议再投入的</b></p>
+<p>- 继续在 CPU 上拧 LoRA 超参去追 pinball —— 已试 4 个学习率，方向一致（越大越差）；</p>
+<p>- 把微调模型当独立策略（样本外无稳定增益，且有一年保质期）。</p>
+<p><b>如果要继续，优先级</b></p>
+<p>1. 用<b>中位数 MAE / IC 早停</b>重跑一次 LoRA（成本 20 分钟），看能不能把验证期那 +3.7% 保住到 2026；</p>
+<p>2. 单品种专精（每品种一个 LoRA，参数 4M，20 分钟一个，可并行）；</p>
+<p>3. 把带宽 + RV 预测接进 <code>portfolio/config.yaml</code> 的风险预算，用组合 Calmar 验收。</p>
+<h2>7. 复现</h2>
+<pre>
+cd /d <repo>\finetune_timesfm3\code
+<repo>\.venv\Scripts\python.exe ft_lora_train.py --target rv    --steps 80 --lr 1e-4
+<repo>\.venv\Scripts\python.exe ft_lora_train.py --target slope --steps 60 --lr 1e-4
+<repo>\.venv\Scripts\python.exe ft_eval2.py --target rv    --per-prod 8
+<repo>\.venv\Scripts\python.exe ft_eval2.py --target slope --per-prod 8
+<repo>\.venv\Scripts\python.exe ft_report2.py
+</pre>
+<h2>8. 术语</h2>
+<p>- <b>LoRA</b>：在每层线性层旁挂两个小矩阵 A(r×d)、B(d×r)，只训它们；推理时把 B@A 合并回 W，速度不变。</p>
+<p>- <b>IC</b>：预测值与实际值的排序相关性，0 = 无信息；IC(变化) 比 IC(水平) 更难拿。</p>
+<p>- <b>持续性（persistence）</b>：直接用上一期的值当预测 —— 波动率/斜率的强基准。</p>
+<p>- <b>pinball loss</b>：分位数预测的标准损失，对校准敏感；用它早停容易选到「分位数好看、中位数一般」的模型。</p></body></html>

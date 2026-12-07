@@ -1,0 +1,16 @@
+{
+  "_说明": "复制成 notify.json 后填自己的地址；也可以只设环境变量 TF3_WEBHOOK 用通用 webhook",
+  "channels": [
+    { "type": "wecom", "url": "https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=把这里换成机器人key" },
+    { "type": "dingtalk", "url": "https://oapi.dingtalk.com/robot/send?access_token=xxx" },
+    { "type": "feishu", "url": "https://open.feishu.cn/open-apis/bot/v2/hook/xxx" },
+    { "type": "generic", "url": "http://127.0.0.1:8899/hook", "method": "POST" },
+    { "type": "smtp", "host": "smtp.qq.com", "port": 465,
+      "user": "you@qq.com", "password": "授权码", "to": ["you@qq.com"] }
+  ],
+  "dedup_min": 30,
+  "rules": {
+    "collect_down": true, "tick_stale": true, "gate_block": true, "halted": true,
+    "daily_stop": true, "heartbeat_stale": true, "stop_file": true
+  }
+}

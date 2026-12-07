@@ -1,0 +1,42 @@
+{
+ "name": "2026-12-05 推荐档 60/15/10/15（卖方30%资金上限约束）",
+ "capital": 11000000,
+ "legs_file": "<repo>/portfolio/out/legs5_all.parquet",
+ "weights": {
+  "sv": 0.6,
+  "arb": 0.15,
+  "cs": 0.1,
+  "trend": 0.15
+ },
+ "labels": {
+  "sv": "期权卖方(真账本)",
+  "arb": "期权套利(db)",
+  "cs": "中证1000选股+IM(buf80)",
+  "trend": "海龟CTA(27品种等风险,10%目标波动,上市前0填充已修)"
+ },
+ "rebalance_days": 63,
+ "bands": {
+  "weight_pp": 5.0,
+  "risk_share": 0.55,
+  "dd_pct": 2.0,
+  "loss_streak_days": 10
+ },
+ "official": {
+  "sv": 0.55,
+  "arb": 0.3,
+  "cs": 0.1,
+  "trend": 0.05
+ },
+ "capital_usage": 0.651,
+ "leverage": 2.0,
+ "brakes": {
+  "trend": {
+   "kind": "dd",
+   "thr": -0.08,
+   "scale": 0.5,
+   "hold_days": 21,
+   "win": 252
+  }
+ },
+ "note": "资金层 k=2.00（受限=卖方 30% 资金上限，占用 65.1%）。影子口径（腿收益 ×2.00，未计闲置现金 1.5%/年 ≈ +0.5pp）：2022-08-31~2026-11-18 年化 5.81% / 波动 4.20% / 回撤 -2.48% / Calmar 2.34；对照=现行 revalidated_2026_11（55/30/10/5）。用途：与实盘并行对账 1 个月（每天跑一次 portfolio/shadow_rec.py，日志落 reconcile_log.csv）。"
+}

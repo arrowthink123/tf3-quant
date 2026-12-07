@@ -1,0 +1,445 @@
+{
+ "generated": "2026-12-07 20:37:02",
+ "tables": [
+  {
+   "table": "bars1m_all",
+   "rows": 2302,
+   "MB": 0.0,
+   "prods": NaN,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 8
+  },
+  {
+   "table": "bars1m_coverage",
+   "rows": 51,
+   "MB": 0.0,
+   "prods": NaN,
+   "start": "2026-11-17 00:00:00",
+   "end": "2026-11-20 00:00:00",
+   "cols": 6
+  },
+  {
+   "table": "calendar",
+   "rows": 5367,
+   "MB": 0.1,
+   "prods": NaN,
+   "start": "2005-01-04 00:00:00",
+   "end": "2026-12-07 00:00:00",
+   "cols": 4
+  },
+  {
+   "table": "catalog",
+   "rows": 91,
+   "MB": 0.0,
+   "prods": 91.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 22
+  },
+  {
+   "table": "coverage",
+   "rows": 92,
+   "MB": 0.0,
+   "prods": 92.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 12
+  },
+  {
+   "table": "dce_options_daily",
+   "rows": 1240,
+   "MB": 0.0,
+   "prods": 9.0,
+   "start": "2025-12-26 00:00:00",
+   "end": "2026-11-16 00:00:00",
+   "cols": 13
+  },
+  {
+   "table": "etf_options_daily",
+   "rows": 40742,
+   "MB": 0.8,
+   "prods": 5.0,
+   "start": "2026-04-23 00:00:00",
+   "end": "2026-11-16 00:00:00",
+   "cols": 14
+  },
+  {
+   "table": "etf_options_minute",
+   "rows": 7200,
+   "MB": 0.1,
+   "prods": NaN,
+   "start": "2026-11-16 00:00:00",
+   "end": "2026-11-16 00:00:00",
+   "cols": 11
+  },
+  {
+   "table": "futures_15m",
+   "rows": 736266,
+   "MB": 11.4,
+   "prods": 117.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 12
+  },
+  {
+   "table": "futures_15m_daily",
+   "rows": 6088,
+   "MB": 0.3,
+   "prods": 86.0,
+   "start": "2019-04-18 00:00:00",
+   "end": "2026-11-17 00:00:00",
+   "cols": 12
+  },
+  {
+   "table": "futures_1m",
+   "rows": 319992,
+   "MB": 4.6,
+   "prods": 87.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 12
+  },
+  {
+   "table": "futures_30m",
+   "rows": 301871,
+   "MB": 5.3,
+   "prods": 87.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 12
+  },
+  {
+   "table": "futures_5m",
+   "rows": 317189,
+   "MB": 5.1,
+   "prods": 87.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 12
+  },
+  {
+   "table": "futures_60m",
+   "rows": 370168,
+   "MB": 6.6,
+   "prods": 116.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 12
+  },
+  {
+   "table": "futures_daily",
+   "rows": 1356770,
+   "MB": 22.2,
+   "prods": 83.0,
+   "start": "2010-04-16 00:00:00",
+   "end": "2026-12-07 00:00:00",
+   "cols": 14
+  },
+  {
+   "table": "intraday_coverage",
+   "rows": 169,
+   "MB": 0.0,
+   "prods": 86.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 8
+  },
+  {
+   "table": "main_adj",
+   "rows": 236216,
+   "MB": 7.5,
+   "prods": 87.0,
+   "start": "2005-01-04 00:00:00",
+   "end": "2026-12-07 00:00:00",
+   "cols": 18
+  },
+  {
+   "table": "main_close",
+   "rows": 235700,
+   "MB": 5.3,
+   "prods": 87.0,
+   "start": "2005-01-04 00:00:00",
+   "end": "2026-11-27 00:00:00",
+   "cols": 12
+  },
+  {
+   "table": "main_sina",
+   "rows": 224585,
+   "MB": 5.7,
+   "prods": 88.0,
+   "start": "2005-01-04 00:00:00",
+   "end": "2026-11-20 00:00:00",
+   "cols": 10
+  },
+  {
+   "table": "main_vendor",
+   "rows": 216545,
+   "MB": 5.2,
+   "prods": 82.0,
+   "start": "2005-01-04 00:00:00",
+   "end": "2026-12-07 00:00:00",
+   "cols": 12
+  },
+  {
+   "table": "minute_15m",
+   "rows": 628476,
+   "MB": 9.9,
+   "prods": 88.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 12
+  },
+  {
+   "table": "minute_1m",
+   "rows": 222864,
+   "MB": 3.5,
+   "prods": 88.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 12
+  },
+  {
+   "table": "minute_30m",
+   "rows": 163952,
+   "MB": 3.2,
+   "prods": 88.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 12
+  },
+  {
+   "table": "minute_5m",
+   "rows": 181900,
+   "MB": 3.1,
+   "prods": 88.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 12
+  },
+  {
+   "table": "minute_60m",
+   "rows": 162790,
+   "MB": 3.5,
+   "prods": 88.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 12
+  },
+  {
+   "table": "minute_coverage",
+   "rows": 1292,
+   "MB": 0.0,
+   "prods": 88.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 8
+  },
+  {
+   "table": "opt_atm",
+   "rows": 217066,
+   "MB": 10.5,
+   "prods": 53.0,
+   "start": "2017-04-19 00:00:00",
+   "end": "2026-12-07 00:00:00",
+   "cols": 14
+  },
+  {
+   "table": "opt_atm_cffex",
+   "rows": 9176,
+   "MB": 0.4,
+   "prods": 1.0,
+   "start": "2019-12-23 00:00:00",
+   "end": "2026-10-16 00:00:00",
+   "cols": 14
+  },
+  {
+   "table": "opt_front",
+   "rows": 44210,
+   "MB": 5.8,
+   "prods": 53.0,
+   "start": "2017-04-19 00:00:00",
+   "end": "2026-12-07 00:00:00",
+   "cols": 28
+  },
+  {
+   "table": "options_daily",
+   "rows": 13325615,
+   "MB": 253.6,
+   "prods": 53.0,
+   "start": "2017-04-19 00:00:00",
+   "end": "2026-12-07 00:00:00",
+   "cols": 21
+  },
+  {
+   "table": "products",
+   "rows": 92,
+   "MB": 0.0,
+   "prods": 92.0,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 13
+  },
+  {
+   "table": "stock_15m",
+   "rows": 1587820,
+   "MB": 35.7,
+   "prods": NaN,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 8
+  },
+  {
+   "table": "stock_30m",
+   "rows": 1586302,
+   "MB": 36.3,
+   "prods": NaN,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 8
+  },
+  {
+   "table": "stock_5m",
+   "rows": 1587820,
+   "MB": 33.0,
+   "prods": NaN,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 8
+  },
+  {
+   "table": "stock_60m",
+   "rows": 1580712,
+   "MB": 36.9,
+   "prods": NaN,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 8
+  },
+  {
+   "table": "vrp_daily",
+   "rows": 236216,
+   "MB": 20.5,
+   "prods": 87.0,
+   "start": "2005-01-04 00:00:00",
+   "end": "2026-12-07 00:00:00",
+   "cols": 42
+  },
+  {
+   "table": "web_minute_15m",
+   "rows": 513782,
+   "MB": 7.7,
+   "prods": NaN,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 9
+  },
+  {
+   "table": "web_minute_1m",
+   "rows": 133356,
+   "MB": 2.3,
+   "prods": NaN,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 9
+  },
+  {
+   "table": "web_minute_30m",
+   "rows": 76382,
+   "MB": 1.7,
+   "prods": NaN,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 9
+  },
+  {
+   "table": "web_minute_5m",
+   "rows": 92966,
+   "MB": 1.8,
+   "prods": NaN,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 9
+  },
+  {
+   "table": "web_minute_60m",
+   "rows": 68849,
+   "MB": 1.5,
+   "prods": NaN,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 9
+  },
+  {
+   "table": "web_minute_coverage",
+   "rows": 171,
+   "MB": 0.0,
+   "prods": NaN,
+   "start": "NaT",
+   "end": "NaT",
+   "cols": 7
+  }
+ ],
+ "checks": [
+  {
+   "check": "期货主键唯一",
+   "result": "✅",
+   "detail": "0 条重复"
+  },
+  {
+   "check": "期权主键唯一",
+   "result": "✅",
+   "detail": "0 条重复"
+  },
+  {
+   "check": "期货价格 >0",
+   "result": "✅",
+   "detail": "0 条异常"
+  },
+  {
+   "check": "期货 high>=low",
+   "result": "✅",
+   "detail": "0 条异常"
+  },
+  {
+   "check": "主力收益无极端跳变(合约级)",
+   "result": "✅",
+   "detail": "|ret|>15% 共 14 条（已截尾到 ±25%）"
+  },
+  {
+   "check": "供应商主连跳空(未复权)",
+   "result": "✅",
+   "detail": "99 条，换月跳空，属正常"
+  },
+  {
+   "check": "IV 在 (0.1%, 300%) 内",
+   "result": "✅",
+   "detail": "0 条越界"
+  },
+  {
+   "check": "delta 在 [-1,1] 内",
+   "result": "✅",
+   "detail": "0 条越界"
+  },
+  {
+   "check": "行权价 >0",
+   "result": "✅",
+   "detail": "0 条异常"
+  },
+  {
+   "check": "期权交易日连续",
+   "result": "✅",
+   "detail": "缺少 1 个交易日（首日 2017-04-19 起）"
+  },
+  {
+   "check": "VRP 面板有 IV 的占比",
+   "result": "✅",
+   "detail": "17.0% 的品种日有 IV"
+  },
+  {
+   "check": "主力换月频率合理(1.5~30次/年)",
+   "result": "✅",
+   "detail": "全部正常"
+  }
+ ]
+}

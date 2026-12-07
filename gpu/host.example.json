@@ -1,0 +1,8 @@
+{
+  "host": "1.2.3.4",
+  "port": 22,
+  "user": "root",
+  "password": "把优云智算控制台的密码填这里",
+  "key": null,
+  "remote_dir": "/root/tf3"
+}

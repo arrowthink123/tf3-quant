@@ -1,0 +1,36 @@
+{
+ "name": "对比1 现行 45/20/10/25（2.03x，无刹车）",
+ "capital": 11000000,
+ "legs_file": "<repo>/portfolio/out/legs5_all.parquet",
+ "weights": {
+  "sv": 0.45,
+  "arb": 0.2,
+  "cs": 0.1,
+  "trend": 0.25,
+  "volL": 0.0
+ },
+ "labels": {
+  "sv": "期权卖方",
+  "arb": "期权套利",
+  "cs": "中证1000选股+IM",
+  "trend": "海龟趋势(27品种)",
+  "volL": "买跨式(便宜才买)"
+ },
+ "rebalance_days": 63,
+ "bands": {
+  "weight_pp": 6.0,
+  "risk_share": 0.78,
+  "dd_pct": 5.0,
+  "loss_streak_days": 10
+ },
+ "official": {
+  "sv": 0.45,
+  "arb": 0.2,
+  "cs": 0.1,
+  "trend": 0.25,
+  "volL": 0.0
+ },
+ "leverage": 2.03,
+ "brakes": {},
+ "note": "2026-12-01 §11.186 方案对比"
+}

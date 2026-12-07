@@ -1,0 +1,86 @@
+{
+ "base_model": "google/timesfm-3.0-pytorch",
+ "target": "slope",
+ "y_field": "ts_slope",
+ "log_y": false,
+ "steps": 60,
+ "batch": 8,
+ "lora_lr": 0.0001,
+ "lora_rank": 8,
+ "lora_alpha": 16,
+ "lora_modules": [
+  "query_proj",
+  "key_proj",
+  "value_proj",
+  "out_proj",
+  "ff0",
+  "ff1"
+ ],
+ "ctx": 512,
+ "hor": 32,
+ "quantiles": [
+  0.1,
+  0.2,
+  0.3,
+  0.4,
+  0.5,
+  0.6,
+  0.7,
+  0.8,
+  0.9
+ ],
+ "trainable_params": 7126976,
+ "total_params": 334806976,
+ "covariates": [
+  "rv20",
+  "iv_atm_1",
+  "skew25_1",
+  "iv_atm_pct252",
+  "log_oi"
+ ],
+ "cov_name_cn": [
+  "RV20",
+  "ATM IV",
+  "25Δ skew",
+  "IV 分位",
+  "log 持仓量"
+ ],
+ "products": [
+  "AG",
+  "AL",
+  "AU",
+  "CF",
+  "CU",
+  "MA",
+  "OI",
+  "PK",
+  "RB",
+  "RM",
+  "RU",
+  "SC",
+  "SI",
+  "TA",
+  "ZC",
+  "ZN"
+ ],
+ "hold_out": "SR",
+ "train_end": "2024-12-31",
+ "val": [
+  "2025-01-01",
+  "2025-12-31"
+ ],
+ "n_train": 1618,
+ "n_val": 855,
+ "val_before": {
+  "loss": 0.09149075324336688,
+  "mae": 0.21985917513569195,
+  "n": 120
+ },
+ "val_best": {
+  "loss": 0.09149075324336688,
+  "step": 0,
+  "mae": 0.21985917513569195
+ },
+ "train_minutes": 20.8,
+ "note": "LoRA 已合并进主干权重"
+}

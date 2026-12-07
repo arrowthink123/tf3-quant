@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>tf3 手动交易</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --line:#243040; --txt:#e6edf3; --mut:#8b949e;
+    --buy:#e5484d; --buy2:#ff6b6b; --sell:#2f9e6e; --sell2:#3ddc97;
+    --warn:#ffb454; --gold:#ffd166; --blue:#58a6ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.5 "Microsoft YaHei",system-ui,sans-serif}
+  .wrap{padding:10px 12px}
+  .bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--panel);
+       border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:8px}
+  .bar b{font-size:15px;color:var(--gold)}
+  input,select,button{font-family:inherit;font-size:13px}
+  input,select{background:#0b1017;color:var(--txt);border:1px solid var(--line);border-radius:6px;
+       padding:5px 8px;outline:none}
+  input:focus,select:focus{border-color:var(--blue)}
+  .btn{background:#1f2937;border:1px solid var(--line);color:var(--txt);border-radius:6px;
+       padding:5px 12px;cursor:pointer}
+  .btn:hover{border-color:var(--blue)}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .chip{background:#0b1017;border:1px solid var(--line);border-radius:20px;padding:2px 10px;color:var(--mut)}
+  .grid{display:grid;grid-template-columns:360px 1fr;gap:8px}
+  @media(max-width:1000px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+  .card h3{margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:600;letter-spacing:.5px}
+  .row{display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .row label{width:62px;color:var(--mut);flex:none}
+  .row input{flex:1;min-width:0}
+  .stepper{display:flex;gap:4px}
+  .stepper button{width:28px;height:28px;line-height:1;background:#1f2937;border:1px solid var(--line);
+       color:var(--txt);border-radius:6px;cursor:pointer}
+  .quick{display:flex;gap:4px;margin:-3px 0 10px 70px}
+  .quick button{flex:1;background:#111823;border:1px solid var(--line);color:var(--mut);
+       border-radius:6px;padding:3px 0;cursor:pointer;font-size:12px}
+  .quick button:hover{color:var(--txt);border-color:var(--blue)}
+  .ops{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+  .ops button{padding:14px 0;font-size:15px;font-weight:700;border-radius:8px;border:1px solid transparent;
+       color:#fff;cursor:pointer;letter-spacing:1px}
+  .ops button:disabled{opacity:.45;cursor:not-allowed}
+  .b1{background:linear-gradient(180deg,var(--buy2),var(--buy))}
+  .b2{background:linear-gradient(180deg,var(--sell2),var(--sell))}
+  .b1:hover,.b2:hover{filter:brightness(1.1)}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{color:var(--mut);font-weight:600;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line);
+     white-space:nowrap}
+  th:first-child,td:first-child{text-align:left}
+  td{padding:4px 6px;border-bottom:1px solid #1b222e;text-align:right;white-space:nowrap}
+  tr:hover td{background:#1a2230}
+  .pos{color:var(--buy2)} .neg{color:var(--sell2)} .mut{color:var(--mut)}
+  .tag{display:inline-block;padding:0 6px;border-radius:4px;background:#1f2937;color:var(--mut);font-size:11px}
+  .mini{padding:2px 8px;font-size:12px}
+  #log{background:#0b1017;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:8px;
+       min-height:56px;max-height:120px;overflow:auto;font-family:Consolas,monospace;font-size:12px;color:var(--mut)}
+  #log div.err{color:var(--buy2)} #log div.ok{color:var(--sell2)} #log div.warn{color:var(--warn)}
+  #sug{position:absolute;z-index:9;background:#0b1017;border:1px solid var(--line);border-radius:6px;
+       margin-top:2px;max-height:260px;overflow:auto;display:none;min-width:200px}
+  #sug div{padding:4px 10px;cursor:pointer;color:var(--txt);font-size:12.5px}
+  #sug div:hover{background:#1f2937}
+  .k{color:var(--mut)} .v{font-weight:700}
+  .nav{display:flex;gap:4px;margin-right:6px}
+  .nav a{font-size:12px;padding:3px 10px;border-radius:6px;text-decoration:none;
+         background:#111823;border:1px solid var(--line);color:var(--mut)}
+  .nav a:hover{color:var(--txt);border-color:var(--blue)}
+  .nav a.on{background:#3a2a10;border-color:#6b4e17;color:var(--gold);font-weight:700}
+  .nav a.back{color:var(--blue)}
+  .flash{animation:fl .6s}
+  @keyframes fl{0%{background:#1f6feb33}100%{background:transparent}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="bar">
+    <span class="nav">
+      <a class="back" href="/v3" title="返回上一页（V3）">← 返回</a>
+      <a href="/">V1</a><a href="/v2">V2</a><a href="/v3">V3</a>
+      <a href="/trade" class="on">交易</a>
+    </span>
+    <b>手动交易</b>
+    <span class="chip" id="sess">—</span>
+    <span style="position:relative">
+      <input id="inst" placeholder="合约，如 SA701 / rb2612" style="width:190px" autocomplete="off">
+      <div id="sug"></div>
+    </span>
+    <button class="btn" id="btnQuote">刷新报价</button>
+    <span class="k">最新</span><span class="v" id="qLast">—</span>
+    <span class="k">买一</span><span class="v neg" id="qBid">—</span>
+    <span class="k">卖一</span><span class="v pos" id="qAsk">—</span>
+    <span class="k">涨跌</span><span class="v" id="qChg">—</span>
+    <span class="k">更新</span><span class="mut" id="qTime">—</span>
+    <span style="flex:1"></span>
+    <span class="k">可用</span><span class="v" id="acAvail">—</span>
+    <span class="k">权益</span><span class="v" id="acEquity">—</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>下单</h3>
+
+      <div class="row">
+        <label>价格类型</label>
+        <select id="ptype" style="flex:1">
+          <option value="opponent">对手价（保证成交）</option>
+          <option value="last">最新价</option>
+          <option value="queue">排队价（挂同侧）</option>
+          <option value="limit">限价（自己填）</option>
+          <option value="market">市价（涨跌停）</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <label>价格</label>
+        <input id="price" type="number" step="0.01" placeholder="选限价时填">
+        <div class="stepper">
+          <button data-step="-1">−</button><button data-step="1">+</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <label>手数</label>
+        <input id="volume" type="number" min="1" max="50" value="1">
+        <div class="stepper">
+          <button data-vstep="-1">−</button><button data-vstep="1">+</button>
+        </div>
+      </div>
+      <div class="quick">
+        <button data-lots="1">1</button><button data-lots="2">2</button>
+        <button data-lots="3">3</button><button data-lots="5">5</button>
+        <button data-lots="10">10</button>
+      </div>
+
+      <div class="row" style="margin-bottom:12px">
+        <label>预估</label>
+        <span class="mut" id="est">— </span>
+      </div>
+
+      <div class="ops">
+        <button class="b1" data-side="buy"  data-offset="open">买入开仓</button>
+        <button class="b2" data-side="sell" data-offset="open">卖出开仓</button>
+        <button class="b1" data-side="buy"  data-offset="close">买入平仓</button>
+        <button class="b2" data-side="sell" data-offset="close">卖出平仓</button>
+      </div>
+
+      <div class="row" style="margin-top:12px">
+        <label style="width:auto"><input type="checkbox" id="confirm" checked> 下单前确认</label>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnCheck">只校验不报单</button>
+        <button class="btn" id="btnCancelAll">撤本合约挂单</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>持仓 <span class="mut" id="posNote"></span></h3>
+      <div id="posBox"><div class="mut">加载中…</div></div>
+      <h3 style="margin-top:14px">挂单</h3>
+      <div id="ordBox"><div class="mut">加载中…</div></div>
+    </div>
+  </div>
+
+  <div id="log"></div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const S = { inst: '', tick: 0.2, mult: 10, last: 0, board: null, timer: null };
+
+function money(v){ if(v==null||isNaN(v)) return '—'; const a=Math.abs(v);
+  if(a>=1e8) return (v/1e8).toFixed(2)+' 亿'; if(a>=1e4) return (v/1e4).toFixed(1)+' 万'; return v.toFixed(0); }
+function num(v,d=2){ return (v==null||isNaN(v))?'—':Number(v).toFixed(d); }
+function smoney(v){ return (v>0?'+':'')+money(v); }
+function cls(v){ return v>0?'pos':(v<0?'neg':'mut'); }
+function log(msg, kind){
+  const el = document.createElement('div');
+  if(kind) el.className = kind;
+  el.textContent = new Date().toLocaleTimeString()+'  '+msg;
+  const box = $('#log'); box.prepend(el);
+  while(box.children.length>60) box.lastChild.remove();
+}
+
+async function api(path, body){
+  const opt = body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}
+                   : {cache:'no-store'};
+  const r = await fetch(path, opt);
+  let j = {}; try{ j = await r.json(); }catch(e){}
+  return j;
+}
+
+/* ---------------- 合约搜索 ---------------- */
+let sugTimer = null;
+$('#inst').addEventListener('input', e => {
+  const q = e.target.value.trim();
+  clearTimeout(sugTimer);
+  if(q.length < 1){ $('#sug').style.display='none'; return; }
+  sugTimer = setTimeout(async () => {
+    const r = await api('/api/trade/search?q='+encodeURIComponent(q));
+    const box = $('#sug');
+    if(!r.ok || !r.rows || !r.rows.length){ box.style.display='none'; return; }
+    box.innerHTML = r.rows.map(x =>
+      `<div data-inst="${x.instrument}">${x.instrument} <span class="tag">${x.exchange}</span>
+       <span class="mut">×${x.mult} 跳${x.tick}</span></div>`).join('');
+    box.style.display='block';
+    box.querySelectorAll('div[data-inst]').forEach(d => d.onclick = () => {
+      $('#inst').value = d.dataset.inst; box.style.display='none'; refreshQuote();
+    });
+  }, 150);
+});
+document.addEventListener('click', e => { if(!e.target.closest('#sug') && e.target.id!=='inst') $('#sug').style.display='none'; });
+
+/* ---------------- 报价 ---------------- */
+async function refreshQuote(){
+  const inst = $('#inst').value.trim().toUpperCase();
+  if(!inst) return;
+  $('#qTime').textContent = '取价中…';
+  const r = await api('/api/trade/quote?instrument='+encodeURIComponent(inst));
+  if(!r.ok){ log(r.error || '取价失败', 'err'); $('#qTime').textContent='失败'; return; }
+  const q = r.quote, info = r.info || {};
+  S.inst = inst; S.tick = info.tick || 0.2; S.mult = info.mult || 10; S.last = q.last || 0;
+  $('#qLast').textContent = num(q.last);
+  $('#qBid').textContent  = (q.bid && q.bid < 1e15) ? num(q.bid) : '—';
+  $('#qAsk').textContent  = (q.ask && q.ask < 1e15) ? num(q.ask) : '—';
+  $('#qTime').textContent = q.time || '—';
+  const chg = S.last ? ((q.last - (q.pre_close||q.last))/ (q.pre_close||q.last) *100) : 0;
+  $('#qChg').textContent = S.last ? (chg>=0?'+':'') + chg.toFixed(2)+'%' : '—';
+  if(!$('#price').value) $('#price').value = num(S.last, 2);
+  updateEst();
+  log(`${inst} 最新 ${num(q.last)} 买 ${q.bid<1e15?num(q.bid):'-'} 卖 ${q.ask<1e15?num(q.ask):'-'}`);
+}
+
+/* ---------------- 手数/预估 ---------------- */
+function updateEst(){
+  const v = parseInt($('#volume').value||'1');
+  const px = parseFloat($('#price').value||S.last||0);
+  $('#est').textContent = `1 手 ≈ ${money(px*S.mult*v)} 名义 / 保证金约 ${money(px*S.mult*v*0.15)}（按 15%）`;
+}
+$('#price').addEventListener('input', updateEst);
+$('#volume').addEventListener('input', updateEst);
+document.querySelectorAll('[data-step]').forEach(b => b.onclick = () => {
+  const d = parseInt(b.dataset.step), p = parseFloat($('#price').value||S.last||0);
+  $('#price').value = (p + d*(S.tick||1)).toFixed(4).replace(/0+$/,'').replace(/\.$/,'');
+  updateEst();
+});
+document.querySelectorAll('[data-vstep]').forEach(b => b.onclick = () => {
+  let v = parseInt($('#volume').value||'1') + parseInt(b.dataset.vstep);
+  $('#volume').value = Math.max(1, Math.min(50, v)); updateEst();
+});
+document.querySelectorAll('[data-lots]').forEach(b => b.onclick = () => {
+  $('#volume').value = b.dataset.lots; updateEst();
+});
+
+/* ---------------- 下单 ---------------- */
+async function submit(side, offset, dry){
+  const inst = $('#inst').value.trim().toUpperCase();
+  if(!inst){ log('先选合约','warn'); return; }
+  const body = { instrument: inst, side, offset,
+                 price_type: $('#ptype').value,
+                 volume: parseInt($('#volume').value||'1'),
+                 price: $('#ptype').value === 'limit' ? parseFloat($('#price').value||'0') : null,
+                 confirm: !dry };
+  if(!dry && $('#confirm').checked){
+    const t = {buy:'买',sell:'卖'}[side] + {open:'开仓',close:'平仓'}[offset];
+    const px = body.price_type==='limit' ? body.price : ({opponent:'对手价',last:'最新价',queue:'排队价',market:'市价'}[body.price_type]||'');
+    if(!confirm(`${t}  ${inst}  ${body.volume} 手  ${px}\n\n真报单，确认？`)) return;
+  }
+  document.querySelectorAll('.ops button').forEach(b => b.disabled = true);
+  log(`${dry?'校验':'报单'}中：${inst} ${side} ${offset} ${body.volume} 手…`);
+  try{
+    const r = await api('/api/trade/order', body);
+    if(r.ok) log((dry?'校验通过：':'') + r.msg + (r.dry?'（未报单）':''), 'ok');
+    else log(`失败[${r.stage||'-'}] ${r.msg||r.error||''}`, 'err');
+  }catch(e){ log('请求异常 '+e, 'err'); }
+  document.querySelectorAll('.ops button').forEach(b => b.disabled = false);
+  setTimeout(() => { refreshBoard(); refreshQuote(); }, 800);
+}
+
+document.querySelectorAll('.ops button').forEach(b => b.onclick = () => submit(b.dataset.side, b.dataset.offset, false));
+$('#btnCheck').onclick = () => submit('buy', 'open', true);
+$('#btnQuote').onclick = refreshQuote;
+$('#inst').addEventListener('keydown', e => { if(e.key==='Enter') refreshQuote(); });
+
+async function cancelInst(){
+  const inst = $('#inst').value.trim().toUpperCase();
+  if(!inst) return;
+  if(!confirm(`撤掉 ${inst} 的所有未成交挂单？`)) return;
+  const r = await api('/api/trade/cancel', {instrument: inst});
+  if(r.ok) log(`撤单：${r.msg}`, 'ok'); else log('撤单失败 '+ (r.error||''), 'err');
+  setTimeout(refreshBoard, 800);
+}
+async function cancelRow(inst, ev){
+  ev.stopPropagation();
+  if(!confirm(`撤掉 ${inst} 的挂单？`)) return;
+  const r = await api('/api/trade/cancel', {instrument: inst});
+  if(r.ok) log(`撤单：${r.msg}`, 'ok'); else log('撤单失败 '+(r.error||''), 'err');
+  setTimeout(refreshBoard, 800);
+}
+$('#btnCancelAll').onclick = cancelInst;
+
+/* ---------------- 持仓 / 挂单 ---------------- */
+async function refreshBoard(){
+  const r = await api('/api/trade/board');
+  if(!r.ok){ $('#posBox').innerHTML = '<div class="mut">读不到账户（先点托盘「同步仿真账户」）</div>'; return; }
+  S.board = r;
+  const s = r.summary||{}, a = r.account||{};
+  $('#acAvail').textContent = money(a.available);
+  $('#acEquity').textContent = money(s.equity || a.balance);
+  const pos = (r.positions||[]).filter(p => p.volume>0);
+  $('#posNote').textContent = `${pos.length} 个持仓 · ${r.md && r.md.ok ? '行情OK' : '行情未连'} · ${r.ts||''}`;
+  $('#posBox').innerHTML = pos.length ? `
+    <table><thead><tr><th>合约</th><th>方向</th><th>手数</th><th>均价</th><th>最新</th>
+    <th>浮盈</th><th>保证金</th><th></th></tr></thead><tbody>` +
+    pos.map(p=>`<tr>
+      <td>${p.instrument} <span class="tag">${p.exchange||''}</span></td>
+      <td class="${p.direction==='多'?'pos':'neg'}">${p.direction}</td>
+      <td>${p.volume}</td>
+      <td>${num(p.avg_price)}</td>
+      <td>${p.last?num(p.last):'—'}</td>
+      <td class="${cls(p.live_pnl!=null?p.live_pnl:p.position_profit)}">${smoney(p.live_pnl!=null?p.live_pnl:p.position_profit)}</td>
+      <td>${money(p.use_margin)}</td>
+      <td><button class="btn mini" data-close="${p.instrument}" data-side="${p.direction==='多'?'sell':'buy'}"
+           data-vol="${p.volume}" data-ex="${p.exchange||''}" data-today="${p.today||0}" data-yd="${p.yd_volume||0}">平仓</button></td>
+    </tr>`).join('') + '</tbody></table>'
+    : '<div class="mut">当前空仓</div>';
+
+  $('#posBox').querySelectorAll('button[data-close]').forEach(b => b.onclick = () => {
+    $('#inst').value = b.dataset.close;
+    $('#volume').value = b.dataset.vol;
+    const ex = (b.dataset.ex||'').toUpperCase();
+    const off = (ex==='SHFE'||ex==='INE')
+      ? (parseInt(b.dataset.today||'0')>0 ? 'close' : 'close')   // 服务端按 offset 报，平今由柜台自行处理
+      : 'close';
+    refreshQuote().then(() => submit(b.dataset.side, off, false));
+  });
+
+  const pend = (r.orders||[]).filter(o => ['1','2','3','4'].includes(String(o.status_raw)));
+  $('#ordBox').innerHTML = pend.length ? `
+    <table><thead><tr><th>合约</th><th>方向/开平</th><th>价格</th><th>成交/委托</th><th>状态</th><th>时间</th><th></th></tr></thead><tbody>` +
+    pend.map(o=>`<tr>
+      <td>${o.instrument}</td><td>${o.direction} / ${o.offset}</td>
+      <td>${num(o.price,1)}</td><td>${o.traded}/${o.volume}</td>
+      <td class="mut">${o.status||''}</td><td class="mut">${o.time||''}</td>
+      <td><button class="btn mini" data-cancel="${o.instrument}">撤</button></td>
+    </tr>`).join('') + '</tbody></table>'
+    : '<div class="mut">无挂单</div>';
+  $('#ordBox').querySelectorAll('button[data-cancel]').forEach(b =>
+    b.onclick = ev => cancelRow(b.dataset.cancel, ev));
+}
+
+/* ---------------- 快捷键：Alt+← 返回 ---------------- */
+document.addEventListener('keydown', e => {
+  if(e.altKey && e.key === 'ArrowLeft'){ history.back(); }
+});
+
+/* ---------------- 启动 ---------------- */
+(async function boot(){
+  // 交易时段提示
+  const n = new Date(), hm = n.getHours()*60+n.getMinutes(), wd = n.getDay();
+  const open = wd>=1 && wd<=5 && ((hm>=555&&hm<=690)||(hm>=780&&hm<=900));
+  $('#sess').textContent = open ? '交易中' : '非交易时段（报单会被拒）';
+  $('#sess').style.color = open ? 'var(--sell2)' : 'var(--warn)';
+  log('手动交易面板就绪。选择合约 → 看报价 → 下单。');
+  await refreshBoard();
+  S.timer = setInterval(refreshBoard, 5000);
+  const last = localStorage.getItem('tf3.trade.inst');
+  if(last){ $('#inst').value = last; }
+  $('#inst').addEventListener('change', () => localStorage.setItem('tf3.trade.inst', $('#inst').value));
+})();
+</script>
+</body>
+</html>

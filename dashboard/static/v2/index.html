@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tf3 量化终端 · V2</title>
+<link rel="stylesheet" href="/static/v2/v2.css">
+<script>
+/* embed=1：被 V3 / C/S 窗口内嵌时只藏掉顶栏 */
+if (/[?&]embed=1/.test(location.search)) {
+  var st = document.createElement('style');
+  st.textContent = '.hd{display:none!important}.tabs{top:0!important}';
+  document.head.appendChild(st);
+}
+</script>
+</head>
+<body>
+<header class="hd">
+  <div class="brand"><span class="logo">tf3</span><span class="ver">V2</span></div>
+  <div class="switch">
+    <a href="/v2" class="on">V2</a><a href="/" title="切回第一版">V1</a><a href="/v3" title="四策略透视">V3</a>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="clock"><span id="clock">--:--:--</span><i id="dot" class="dot"></i></div>
+</header>
+
+<nav class="tabs" id="tabs">
+  <button data-tab="overview" class="tab on">总览</button>
+  <button data-tab="data" class="tab">采集</button>
+  <button data-tab="products" class="tab">品种</button>
+  <button data-tab="timesfm" class="tab">TimesFM</button>
+  <button data-tab="strategy" class="tab">策略篮子</button>
+  <button data-tab="trade" class="tab">资金与持仓</button>
+  <button data-tab="report" class="tab">报告</button>
+</nav>
+
+<main>
+  <!-- ================= 总览 ================= -->
+  <section class="pane on" id="p-overview">
+    <div class="kpis4" id="ov-kpis"></div>
+    <div class="grid g-2-1">
+      <div class="card">
+        <h3>权益曲线 <small>每 10 秒一条 · 悬停看数值</small></h3>
+        <div class="chart" id="c-equity"></div>
+      </div>
+      <div class="card">
+        <h3>持仓结构 <small>按名义市值</small></h3>
+        <div class="chart" id="c-pos-donut"></div>
+        <div id="pos-mini" class="mini"></div>
+      </div>
+    </div>
+    <div class="grid g-2">
+      <div class="card">
+        <h3>采集节奏 <small>近 60 分钟 · tick/分钟</small></h3>
+        <div class="chart" id="c-tick-live"></div>
+      </div>
+      <div class="card">
+        <h3>今日事件</h3>
+        <div id="ov-events" class="feed"></div>
+      </div>
+    </div>
+    <div class="grid g-3">
+      <div class="card"><h3>TimesFM 闸门</h3><div id="ov-gate"></div></div>
+      <div class="card"><h3>策略篮子</h3><div id="ov-basket"></div></div>
+      <div class="card"><h3>告警</h3><div id="ov-alerts" class="feed"></div></div>
+    </div>
+  </section>
+
+  <!-- ================= 采集 ================= -->
+  <section class="pane" id="p-data">
+    <div class="kpis4" id="data-kpis"></div>
+    <div class="card">
+      <h3>逐分钟采集热力 <small>行=合约，列=分钟，颜色=该分钟 tick 数</small></h3>
+      <div class="chart heat-wrap" id="c-heat"></div>
+    </div>
+    <div class="grid g-2">
+      <div class="card"><h3>各合约今日 tick 总量</h3><div class="chart" id="c-inst-bars"></div></div>
+      <div class="card"><h3>合计 tick/分钟</h3><div class="chart" id="c-tick-total"></div></div>
+    </div>
+    <div class="grid g-3">
+      <div class="card"><h3>采集进程</h3><div id="data-collector"></div></div>
+      <div class="card"><h3>库表新鲜度</h3><div id="data-tables"></div></div>
+      <div class="card"><h3>1 分钟线覆盖</h3><div id="data-bars"></div></div>
+    </div>
+  </section>
+
+  <!-- ================= 品种 ================= -->
+  <section class="pane" id="p-products">
+    <div class="kpis4" id="prod-kpis"></div>
+    <div class="grid g-2">
+      <div class="card"><h3>品种权重 <small>1/σ × 打分，Top 后归一</small></h3><div class="chart" id="c-prod-w"></div></div>
+      <div class="card"><h3>权重 vs 信号数 <small>气泡=该品种 sleeve 数</small></h3><div class="chart" id="c-prod-scatter"></div></div>
+    </div>
+    <div class="grid g-2">
+      <div class="card"><h3>sleeve 权重（前 20）</h3><div class="chart" id="c-sleeve-w"></div></div>
+      <div class="card"><h3>今日卖方信号</h3><div id="prod-signals"></div></div>
+    </div>
+    <div class="card"><h3>品种明细</h3><div id="prod-table"></div></div>
+  </section>
+
+  <!-- ================= TimesFM ================= -->
+  <section class="pane" id="p-timesfm">
+    <div class="card hero" id="tf-gate"></div>
+    <div class="grid g-3" id="tf-symbols"></div>
+    <div class="grid g-3" id="tf-trend"></div>
+    <div class="card"><h3>怎么读这些数</h3><div id="tf-explain" class="explain"></div></div>
+  </section>
+
+  <!-- ================= 策略篮子 ================= -->
+  <section class="pane" id="p-strategy">
+    <div class="kpis4" id="st-kpis"></div>
+    <div id="st-groups"></div>
+    <div class="card">
+      <h3>被闸门拒掉的组 <small>最坏亏损 vs 单组预算</small></h3>
+      <div id="st-dropped"></div>
+    </div>
+  </section>
+
+  <!-- ================= 资金与持仓 ================= -->
+  <section class="pane" id="p-trade">
+    <div class="kpis4" id="tr-kpis"></div>
+    <div class="grid g-2-1">
+      <div class="card"><h3>权益与回撤 <small>下图为相对峰值的回撤</small></h3>
+        <div class="chart" id="c-eq-dd"></div>
+        <div class="chart" id="c-dd"></div>
+      </div>
+      <div class="card"><h3>盈亏构成</h3><div class="chart" id="c-pnl-donut"></div></div>
+    </div>
+    <div class="grid g-2">
+      <div class="card"><h3>逐腿浮动盈亏</h3><div class="chart" id="c-leg-pnl"></div></div>
+      <div class="card"><h3>成交与滑点 <small>相对开盘 mid</small></h3><div id="tr-fills"></div></div>
+    </div>
+    <div class="grid g-2">
+      <div class="card"><h3>持仓明细</h3><div id="tr-pos"></div></div>
+      <div class="card"><h3>执行时间线</h3><div id="tr-events" class="feed"></div></div>
+    </div>
+    <div class="card"><h3>OMS</h3><div id="tr-oms"></div></div>
+  </section>
+
+  <!-- ================= 报告 ================= -->
+  <section class="pane" id="p-report">
+    <div class="card"><h3>链路 8 段 <small>耗时条</small></h3><div id="rp-stages"></div></div>
+    <div class="grid g-2">
+      <div class="card"><h3>报告文件</h3><div id="rp-files"></div></div>
+      <div class="card"><h3>数据前提</h3><div id="rp-meta"></div></div>
+    </div>
+  </section>
+</main>
+
+<div class="tip" id="tip"></div>
+<script src="/static/v2/charts.js"></script>
+<script src="/static/v2/app.js"></script>
+</body>
+</html>

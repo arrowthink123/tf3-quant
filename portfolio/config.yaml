@@ -1,0 +1,171 @@
+# 三腿组合交易规则（2026-11-16）
+capital: 10000000
+profiles:
+  # 2026-11-29 全 db 口径复验后的正式配比（卖方 paper_db / 趋势相位集成 / 套利 db / 选股 buf80）
+  revalidated_2026_11:
+    weights: {option_sell: 0.55, futures_trend: 0.05, arbitrage: 0.30, stock_cs: 0.10}
+    note: "Calmar 1.78 / P5 0.77（2022-08~2026-11）；趋势腿 5%"
+  # 2026-11-29 趋势加强版：把趋势腿（海龟 27 品种等风险、目标波动 10%）加到 25%
+  # 依据：§11.182（2022-26 年化 6.64% / 回撤 -1.74% / Calmar 3.83；全历史趋势腿 MDD -16.3%，坏年份组合回撤约 -4%）
+  final_2026_11_trend:
+    weights: {option_sell: 0.45, arbitrage: 0.20, stock_cs: 0.10, futures_trend: 0.25}
+    futures_leg: turtle27_equalrisk     # 27 品种等风险（不是 Top10！Top10 实测 Calmar 0.70 vs 2.67）
+    trend_target_vol: 0.10
+    capital_usage: 0.70                 # 目标保证金占用 70% → 2.03x（§11.166 口径 1x≈34.4%）
+    leverage: 2.03
+    max_capital_usage: 0.75             # 硬上限，留 5% 缓冲
+    shadow: shadow_trend25.json
+    note: "年化 6.64% / MDD -1.74% / Calmar 3.83（2022-09~2026-11，1x）；70% 占用→年化约 13.5%"
+    # §11.184（2026-12-01）：趋势腿 25% 权重下，组合最差日子的亏损 98% 来自趋势腿 → 必须装刹车
+    trend_brake: {kind: dd, thr: -0.08, scale: 0.5, hold_days: 21}
+    #  20 年口径：MDD -16.32% → -12.25%，Calmar 0.78 → 0.98，代价年化 -0.7pp
+    # 2026-12-05：资金约束改成双约束表达，k 由公式算、写死当期值（见顶层 margin_rule）
+    margin_rule: {binding: 占用, k_now: 2.23, usage_now: 0.700, vol_1x: 0.0269,
+                  target_usage: 0.70, hard_cap: 0.75, trim_if_margin_hike: 0.20}
+  final_2026_12_A:                      # §11.186 日频实测 17.23%/MDD -7.23%/Calmar 2.38（待拍板，非默认）
+    weights: {option_sell: 0.30, arbitrage: 0.10, stock_cs: 0.10, futures_trend: 0.45, vol_long: 0.05}
+    futures_leg: turtle27_equalrisk
+    trend_target_vol: 0.10
+    capital_usage: 0.55                 # 2.03x 时保证金只占 55%（现行 64%）
+    leverage: 2.03
+    max_capital_usage: 0.70
+    trend_brake: {kind: dd, thr: -0.08, scale: 0.5, hold_days: 21}
+    vol_long_rule: {entry: "IV < 0.9 x RV20", dte: "20-40", weight: 0.05, status: paper}
+    shadow: shadow_A.json
+    note: "年化是现行的 1.5 倍，代价是回撤 -4.0%→-7.2%、20 年坏年份约 -11%（刹车后）；Calmar 2.88→2.38"
+  # 2026-12-05 P0+P1：买跨式腿做实（options_daily 全历史，1270 笔）后推荐档
+  p0p1_2026_12_05:
+    weights: {option_sell: 0.55, arbitrage: 0.15, stock_cs: 0.10, futures_trend: 0.10, vol_long: 0.10}
+    futures_leg: turtle27_sector_risk_parity      # 板块等风险（2026-12-05，替代 equalrisk）
+    trend_target_vol: 0.10
+    vol_long_rule: {entry: "IV < 0.9 x RV20", dte: "20-45", take: 1.5, stop: 0.5, dte_exit: 7,
+                    size_per_trade: 0.002, status: paper, source: "portfolio/vol_long_full.py"}
+    spread_rule: {pair: "T-TS", signal: "120 日动量（波动归一，1.0σ）", weight: 0.05,
+                  status: paper, source: "portfolio/spread_legs.py"}
+    capital_usage: 0.67
+    leverage: 2.18
+    max_capital_usage: 0.70
+    trend_brake: {kind: dd, thr: -0.08, scale: 0.5, hold_days: 21}
+    risk_budget: {max_single_leg_share: 0.45}
+    note: "2022-08~2026-11：加价差 5% → 年化 8.44% / Calmar 4.06；再把趋势腿换成板块等风险 → 9.92% / Calmar 4.77 / MDD -2.08%（k 2.18、占用 64.4%）。对照现行 60/15/10/15 为 6.81%/2.97"
+    # 保守变体：趋势腿新品种半仓 → Calmar 3.63（保险价 0.40pp 年化）
+  stable:
+    weights: {option_sell: 0.50, futures_trend: 0.35, arbitrage: 0.15}
+    option_source: pure_short_vol     # qiquan 卖方 sleeve，W 归一
+  enhanced:
+    weights: {option_multistrat: 0.50, futures_trend: 0.35, arbitrage: 0.15}
+  executable:
+    weights: {option_sell_exec: 0.30, futures_trend: 0.50, arbitrage: 0.20}
+# ======================================================================
+# 资金约束：从「占用目标」改成「波动红线 + 占用上限」双约束（2026-12-05）
+# ----------------------------------------------------------------
+#   k = min  vol_cap / 组合1x波动      ← ① 主约束（risk.max_vol 的 6% 红线）
+#            target_usage / 组合1x占用  ← ② 次约束（保证金/权益 70%）
+#            seller_capital_cap / (w_sv × margin_sv)   ← ③ 卖方 30%
+#            arb_margin_cap / (w_arb × margin_arb)     ← ④ 套利 65%
+#            hard_cap / 组合1x占用      ← ⑤ 占用硬顶 75%
+#   每期（月度）用上月末信息重算一次，不是常数；实际占用 = k × 组合1x占用。
+#   依据：tf_leg_lab/ft4long.py 的 1,771 组网格 —— 卡住最优解的是 6% 波动红线，
+#   不是 70% 占用（卖方档跑到 6% 波动要 122% 占用）。
+margin_rule:
+  vol_cap: 0.06              # ① 波动红线，与 risk.max_vol 同一口径
+  target_usage: 0.70         # ② 占用目标
+  hard_cap: 0.75             # ③/⑤ 占用硬顶（留 5% 追保缓冲）
+  seller_capital_cap: 0.30   # ④ 期权卖方资金上限，与 tail_risk.seller_capital_cap 同
+  arb_margin_cap: 0.65       # ⑤ 套利保证金上限，与 risk.arb_margin_cap 同
+  cash_yield: 0.015          # 闲置现金年化（未占用部分按 (1-占用)×1.5%/252 计）
+  margin_rate:               # 各腿「1x 名义」的保证金占用率
+    option_sell: 0.25
+    arbitrage: 0.29
+    futures_trend: 0.12
+    stock_cs: 1.14           # 股指增强用期货多头替代现货 → 保证金接近满额
+    vol_long: 0.00           # 买跨式是权利金支出，不计保证金
+  k_rule: "k = min(vol_cap/vol1x, target_usage/occ1x, seller_cap/(w_sv*m_sv), arb_cap/(w_arb*m_arb), hard_cap/occ1x)"
+  trim_if_margin_hike: 0.20  # 交易所提保 ≥20% → 次日减到目标 k
+  k_now:                     # 2026-12-05 按 legs5_all（2022-08-31~2026-11-18，真账本）算出
+    rec_60_15_10_15:         # 本周推荐档
+      weights: {option_sell: 0.60, arbitrage: 0.15, stock_cs: 0.10, futures_trend: 0.15}
+      vol_1x: 0.0186
+      occ_1x: 0.325
+      k: 2.00                # 受限：卖方 30%
+      usage: 0.651
+      cagr: 0.0681
+    final_2026_11_trend:
+      vol_1x: 0.0269
+      occ_1x: 0.314
+      k: 2.23                # 受限：占用 70%
+      usage: 0.700
+      cagr: 0.0874
+    final_2026_12_A:
+      vol_1x: 0.0455
+      occ_1x: 0.272
+      k: 1.32                # 受限：波动 6%
+      usage: 0.359
+      cagr: 0.0777
+    revalidated_2026_11:
+      vol_1x: 0.0155
+      occ_1x: 0.344
+      k: 2.03                # 受限：占用 70%
+      usage: 0.700
+      cagr: 0.0522
+  note: "三腿档 k≈2.0（占用 70% 约束）；四腿 45/20/10/25 档 k=2.23；含 45% 趋势的 A 档被 6% 波动红线压到 k=1.32、占用仅 36% —— 这就是『占用不是天花板』的实证"
+
+rebalance:
+  sleeve: quarterly
+  futures_products: monthly
+  weight_band: 0.10
+risk:
+  target_vol: 0.045
+  max_vol: 0.06
+  # 2026-12-05 新增：单腿风险贡献硬上限（Euler 分解口径）
+  # 起因：60/15/10/15 里趋势腿 15% 权重贡献 57% 风险；压到 45% 后 Calmar 2.97→3.59
+  max_single_leg_share: 0.45
+  # 2026-12-05 新增：趋势腿改成「板块等风险」后的上限（防止单板块/单品种过集中）
+  max_sector_share: 0.25      # 趋势腿内部：单个板块 ≤25% 风险预算
+  max_product_share: 0.10     # 趋势腿内部：单个品种 ≤10%
+  dd_throttle_1: {dd: -0.03, futures: 0.70, option: 0.80}
+  dd_throttle_2: {dd: -0.05, futures: 0.50, option: 0.50}
+  product_cap: 0.20
+  arb_margin_cap: 0.65
+futures:
+  pool: 41_core
+  top_n: 25
+  signal: mom60
+  vol_target: 0.08
+  rebalance_days: 21
+  band: 0.02
+option_sell:
+  products: [MO, IO, HO, CU, AL, ZN, AU, AG, RB, SC, MA, TA, SA, CF, SR, RM, PK, OI]
+  sleeves: [S1, S2, S3, S4, S11, S12, S15, S18, S21]
+  product_cap: 0.20
+  # P0（2026-11-17 审计）：到期硬规则 + 开仓窗口
+  structure: base            # base=原版（裸卖为主）；narrow=窄铁鹰 25Δ/15Δ（P1 实测 Calmar 更低）
+  close_before_dte: 7       # 剩余 ≤7 天禁止开新仓（DTE1 的 gamma 是 DTE32 的 5.7 倍）
+  auto_close_dte: 7         # 剩余 ≤7 天自动平仓
+  open_window: ["09:35", "14:45"]   # 14:45 后不开新仓（尾盘模型失效实测 MAE +28%）
+  # P1：按最坏损失定仓（单组最坏亏损 ≤ 权益 × loss_budget_pct）
+  loss_budget_pct: 0.005
+  # P3（2026-11-29）：卖方尾部 2 步减仓（credit = 入场净权利金）
+  tail_control:
+    cut_half_at: 0.5        # 亏损 ≥0.5×credit → 砍半
+    close_at: 1.0           # 亏损 ≥1.0×credit → 清仓
+    monitor: "python -m execution.tail_control"
+  # P2：单日熔断 + Delta 对冲
+  daily_stop_pct: 0.02      # −2% 停开新仓
+  daily_flatten_pct: 0.04   # −4% 全平 + 写 STOP
+  delta_hedge_ratio: 0.30   # 净Δ名义 > 0.3×一手期货名义 → 期货对冲
+arbitrage:
+  products: [IO, HO, MO]
+  max_packages: 3
+  all_or_none: true
+  leg_timeout_sec: 30
+
+# 2026-11-22 期权尾部实验室（v4/lab/42_option_tail）结论：把"纪律"写进配置
+tail_risk:
+  seller_capital_cap: 0.30        # 期权卖方总资金上限（CAP30）
+  product_cap: 0.20               # 单品种 <=20%
+  underlying_stop_pct: 0.03       # 标的走 3% 或浮亏 >=100% 权利金 -> 止损
+  premium_loss_stop_pct: 1.00
+  dte_exit: 7                     # 剩余 <=7 天强制平仓
+  no_naked_put_hedge: true        # 不买裸 put/领口当保险；尾部用黄金+CTA+现金
+  note: "止损+DTE7+单品种20%+卖方30%；买 put 年化成本 ~10.8%，不划算"

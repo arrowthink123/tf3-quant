@@ -1,0 +1,44 @@
+{
+ "name": "方案B 20/10/10/55/5＋刹车（2.03x）",
+ "capital": 11000000,
+ "legs_file": "<repo>/portfolio/out/legs5_all.parquet",
+ "weights": {
+  "sv": 0.2,
+  "arb": 0.1,
+  "cs": 0.1,
+  "trend": 0.55,
+  "volL": 0.05
+ },
+ "labels": {
+  "sv": "期权卖方",
+  "arb": "期权套利",
+  "cs": "中证1000选股+IM",
+  "trend": "海龟趋势(27品种)",
+  "volL": "买跨式(便宜才买)"
+ },
+ "rebalance_days": 63,
+ "bands": {
+  "weight_pp": 6.0,
+  "risk_share": 0.78,
+  "dd_pct": 5.0,
+  "loss_streak_days": 10
+ },
+ "official": {
+  "sv": 0.2,
+  "arb": 0.1,
+  "cs": 0.1,
+  "trend": 0.55,
+  "volL": 0.05
+ },
+ "leverage": 2.03,
+ "brakes": {
+  "trend": {
+   "kind": "dd",
+   "thr": -0.08,
+   "scale": 0.5,
+   "hold_days": 21,
+   "win": 252
+  }
+ },
+ "note": "2026-12-01 §11.186 方案对比"
+}

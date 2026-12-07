@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tf3-quant"
+version = "1.0.0"
+description = "TimesFM for Chinese futures: forecasting, six-leg portfolio, replayable trading simulators"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "TF3 research" }]
+keywords = ["timesfm", "quant", "futures", "volatility", "backtesting"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Office/Business :: Financial :: Investment",
+]
+dependencies = [
+  "numpy>=2.0", "pandas>=2.2", "pyarrow>=16", "matplotlib>=3.8", "scipy>=1.13",
+]
+
+[project.optional-dependencies]
+data = ["akshare>=1.14", "requests>=2.31"]
+model = ["torch>=2.2", "timesfm[torch]>=3.0.0", "huggingface_hub>=0.24"]
+report = ["PyMuPDF>=1.24"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+extend-exclude = [".venv", "build", "dist", "db/raw", "*/out", "hf_cache"]
+
+[tool.ruff.lint]
+# 只挡「一定会出错」的规则；研究代码的风格问题不挡 CI
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
