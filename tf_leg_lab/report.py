@@ -62,9 +62,11 @@ def _ticks(ax, month=2):
 
 def fig_port(PD):
     fig, ax = plt.subplots(2, 1, figsize=(9.8, 6.4), gridspec_kw={"height_ratios": [2.1, 1]})
+    _ps = pd.read_csv(OUT / 'port_stats.csv')
     for v in VARIANTS:
+        _q = _ps.query('port=="fix" and model==@v')['calmar'].iloc[0]
         ax[0].plot(nav(PD[("fix", v)]).index, nav(PD[("fix", v)]), lw=1.8,
-                   label=f"{CN[v]}（Calmar {pd.read_csv(OUT/'port_stats.csv').query('port==\"fix\" and model==@v')['calmar'].iloc[0]:.2f}）",
+                   label=f"{CN[v]}（Calmar {_q:.2f}）",
                    color=COLOR[v])
         ax[1].plot(dd(PD[("fix", v)]).index, dd(PD[("fix", v)]) * 100, lw=1.2, color=COLOR[v])
     ax[0].set_title("① 四腿组合净值（sv 50% / arb 30% / cs 10% / 海龟CTA 10%，2026-01-02 = 1.00）", fontsize=10.5)

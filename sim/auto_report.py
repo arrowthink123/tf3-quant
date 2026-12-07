@@ -204,8 +204,8 @@ def p4(pdf):
         ("h", "三句话"),
         ("p", f"**① 2 个月的样本说明不了任何事**：最好的一组实际只赚 {tot_best:+.2f}%，最差 {tot_worst:+.2f}% —— **全部都在噪声范围内**。"
               "这一段唯一可靠的结论是「机制跑通了、成交价与手动一致」，不是「哪个策略更好」。"),
-        ("p", f"**② 「加仓」在 15 分钟上基本没用**：donchian 不加仓 {_tot('donchian', 'add":'):+.2f}% vs 加仓 "
-              f"{_tot('donchian', '\'add\': 1') if False else M_[M_.strategy.eq('donchian') & M_.params.str.contains('add')].total.max():+.2f}%；"
+        ("p", f"**② 「加仓」在 15 分钟上基本没用**：donchian 不加仓 {_tot('donchian', 'add'):+.2f}% vs 加仓 "
+              f"{M_[M_.strategy.eq('donchian') & M_.params.str.contains('add')].total.max():+.2f}%；"
               f"atrchan 加仓版是全表最好（{tot_best:+.2f}%）但也只有 0.9% 级别的差别 —— **同一个动作在日线有效、"
               f"在分钟线变成抛硬币**。原因是分钟级的趋势太短，加仓等于在噪声里加倍下注。"),
         ("p", "**③ 手续费与滑点在这里开始咬人**：15 分钟策略一年几百笔，每笔 1 tick 滑点 + 3 元/手，"

@@ -216,7 +216,7 @@ def main():
         g = S[S.h == h]
         base = g[g.variant.str.startswith("persistence")].mae.iloc[0]
         for _, r in g.iterrows():
-            say(f"{h:<4}{r['variant']:<24}{r.n:>6}{r.mae:>8.2f}{r.bias:>+8.2f}{r["corr"]:>7.3f}"
+            say(f"{h:<4}{r['variant']:<24}{r.n:>6}{r.mae:>8.2f}{r.bias:>+8.2f}{r['corr']:>7.3f}"
                 f"{(1 - r.mae / base) * 100:>11.0f}%{(r['z'] if np.isfinite(r['z']) else 0):>+7.2f}"
                 f"{r.hit_dir:>7.0f}")
     say("")

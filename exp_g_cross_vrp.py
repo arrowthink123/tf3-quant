@@ -208,7 +208,7 @@ def main():
     say(f"{'h':<4}{'sample':<8}{'signal':<34}{'cost':>6}{'期数':>6}{'每期':>8}{'年化':>8}"
         f"{'Sharpe':>8}{'胜率%':>7}{'最大回撤':>9}")
     for _, r in S.iterrows():
-        say(f"{int(r.h):<4}{r["sample"]:<8}{r.signal:<34}{r.cost:>6.2f}{int(r.periods):>6}{r['mean']:>+8.2f}"
+        say(f"{int(r.h):<4}{r['sample']:<8}{r.signal:<34}{r.cost:>6.2f}{int(r.periods):>6}{r['mean']:>+8.2f}"
             f"{r.ann:>+8.1f}{(r.sharpe if np.isfinite(r.sharpe) else 0):>+8.2f}"
             f"{r.hit:>7.0f}{r.mdd_volpts:>+9.1f}")
     say("")

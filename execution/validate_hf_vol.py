@@ -162,7 +162,8 @@ def main() -> None:
     print(f"  池化 MAE 变化 = {(df['mae_model'].sum() / df['mae_naive'].sum() - 1) * 100:+.1f}%")
     print(f"  平均 z        = {df['z'].mean():+.2f}   （|z|>2 才算显著）")
     print(f"  胜出品种      = {(df['delta_pct'] < 0).sum()}/{len(df)}")
-    print(f"  保存 -> {C.OUT / f'hf_vol_validation{'' if args.source == '15m' else '_1m'}.csv'}")
+    _suf = "" if args.source == "15m" else "_1m"
+    print(f"  保存 -> {C.OUT / f'hf_vol_validation{_suf}.csv'}")
 
 
 if __name__ == "__main__":

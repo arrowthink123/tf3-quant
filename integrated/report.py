@@ -253,8 +253,8 @@ def main() -> None:
     acc_sum = pd.DataFrame([dict(指标="预测 MAE（均值）", 值=f"{acc.mae.mean():.2f}"),
                             dict(指标="照抄当前 MAE", 值=f"{acc.mae_last.mean():.2f}"),
                             dict(指标="MAE 改善", 值=f"{(1-acc.mae.mean()/acc.mae_last.mean())*100:.1f}%"),
-                            dict(指标="预测/实际相关", 值=f"{acc["corr"].mean():.3f}"),
-                            dict(指标="照抄/实际相关", 值=f"{acc["corr_last"].mean():.3f}")])
+                            dict(指标="预测/实际相关", 值=f"{acc['corr'].mean():.3f}"),
+                            dict(指标="照抄/实际相关", 值=f"{acc['corr_last'].mean():.3f}")])
     att = tbl(acc_sum)
     sens = an["sens"].copy().rename(columns={"param": "参数", "value": "取值",
                                              "ann": "年化", "vol": "波动",
