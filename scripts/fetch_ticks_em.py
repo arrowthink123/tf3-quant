@@ -158,7 +158,8 @@ def main() -> None:
             day, is_night = trade_date(df)
             dt = pd.to_datetime(df["t"], format="%H:%M:%S", errors="coerce")
             base = pd.Timestamp(day) - (pd.Timedelta(days=1) if is_night else pd.Timedelta(0))
-            df["datetime"] = base + pd.to_timedelta(dt.dt.total_seconds(), unit="s")
+            secs = dt.dt.hour * 3600 + dt.dt.minute * 60 + dt.dt.second
+            df["datetime"] = base + pd.to_timedelta(secs, unit="s")
             df["secid"], df["code"], df["market"] = secid, r.code, int(r.market)
             df["name"] = getattr(r, "name", r.code)
             buckets.setdefault(day, []).append(df)
