@@ -93,7 +93,8 @@ def instruments(s, markets, top, sleep):
     if not len(D):
         return D
     D = D[~D["name"].str.contains("|".join(SYNTH), na=False)]
-    return D[D["vol"] > 0].sort_values("amount", ascending=False).head(top)
+    D = D.sort_values("amount", ascending=False)
+    return D.head(top)
 
 
 def trade_date(df):
@@ -127,6 +128,22 @@ def main() -> None:
                                name=x, amount=0.0) for x in a.symbols.split(",") if x.strip()])
     else:
         D = instruments(s, [int(m) for m in a.markets.split(",")], a.top, a.sleep)
+        if not len(D):
+            print("[warn] 清单接口没返回，退回内置活跃合约表", flush=True)
+            fb = [("113.au2702", "沪金"), ("113.ag2702", "沪银"), ("113.cu2702", "沪铜"),
+                  ("113.al2702", "沪铝"), ("113.zn2702", "沪锌"), ("113.ni2702", "沪镍"),
+                  ("113.sn2701", "沪锡"), ("113.rb2705", "螺纹"), ("113.hc2705", "热卷"),
+                  ("113.ru2705", "橡胶"), ("113.bu2703", "沥青"), ("113.sp2705", "纸浆"),
+                  ("113.ao2702", "氧化铝"), ("114.eg2701", "乙二醇"), ("114.pg2701", "LPG"),
+                  ("114.i2705", "铁矿"), ("114.m2705", "豆粕"), ("114.p2705", "棕榈"),
+                  ("114.y2705", "豆油"), ("114.v2705", "PVC"), ("115.MA701", "甲醇"),
+                  ("115.TA703", "PTA"), ("115.SR703", "白糖"), ("115.CF703", "棉花"),
+                  ("115.RM703", "菜粕"), ("115.OI703", "菜油"), ("115.SA703", "纯碱"),
+                  ("115.FG703", "玻璃"), ("142.sc2701", "原油"), ("142.nr2701", "20号胶"),
+                  ("142.lu2701", "低硫燃油"), ("142.bc2702", "国际铜"), ("225.lc2701", "碳酸锂"),
+                  ("225.si2702", "工业硅"), ("8.151112", "IM2612"), ("8.141103", "TL2703")]
+            D = pd.DataFrame([dict(market=int(x.split(".")[0]), code=x.split(".")[1], name=n, amount=0.0)
+                              for x, n in fb[: a.top]])
     print(f"[plan] {len(D)} contracts, {a.sleep}s apart -> ~{len(D) * (a.sleep + 0.6) / 60:.1f} min", flush=True)
 
     buckets, failed = {}, {}
