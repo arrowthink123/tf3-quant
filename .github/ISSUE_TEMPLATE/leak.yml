@@ -1,0 +1,36 @@
+name: Look-ahead leak / methodology flaw
+description: A feature, weight, universe or expiry that uses information from the future
+title: "[leak] "
+labels: ["leak", "highest-priority"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Leaks are the most valuable reports this repo can receive. Please be as concrete as possible.
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: file / function / report page
+      placeholder: "cs1000/backtest_official.py::build, or docs/reports/01_…pdf p.3"
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is a leak
+      description: Which value is used before it is published/observable?
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Expected impact
+      description: Which number would change, in which direction, roughly how much?
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I have read docs/METHODS.md
+          required: true

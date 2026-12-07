@@ -24,7 +24,11 @@ lost) in the position-sizing layer, not in the model.**
 Everything in this README is reproducible from the scripts in `portfolio/`, `cs1000/`, `tf_leg_lab/`
 and `sim/` (data is **not** in the repo — see [quickstart](#quickstart)).
 
-![Multi-symbol portfolio replay terminal](assets/multi_ui.png)
+![Four-leg book replay terminal](assets/demo_legs.gif)
+
+*Four-leg book replay: 1,019 trading days, 16,300 position rows, equity + drawdown + every position.
+The same book in two other terminals: a single-symbol practice ticket and a multi-symbol shared
+account (below).*
 
 ---
 

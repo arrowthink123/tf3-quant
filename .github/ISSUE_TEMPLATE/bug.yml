@@ -1,0 +1,27 @@
+name: Reproduction failure / bug
+description: A script crashes, or numbers do not reproduce
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: command, module, first 20 lines of the traceback
+      render: shell
+    validations:
+      required: true
+  - type: input
+    id: data
+    attributes:
+      label: Data vintage
+      description: did you run scripts/fetch_sample.py? when? which products?
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Python, package versions (`pip freeze | grep -E "pandas|numpy|timesfm|torch"`)
+    validations:
+      required: true
