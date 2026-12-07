@@ -121,7 +121,9 @@ No API keys are required for the demo. `TUSHARE_TOKEN` (optional) unlocks the A-
 
 Portfolio at `k = 2.18`: **8.07% CAGR / 3.50% vol / −2.24% MDD / Calmar 3.60**.
 After per-leg haircuts (0.50–0.75): **5.04% / 2.34% / Calmar 3.33**, and tail scenarios say plan for
-**−5…−8%** drawdowns. The binding constraint is **margin usage (64%)**, not volatility (3.5% of a 6% budget) —
+**−5…−8%** drawdowns.
+
+![Monthly returns of the six-leg book, 2022-09 to 2026-11: five negative months, worst −1.55%, best +3.03%, 51 of 51 rolling 12-month windows positive](assets/monthly_returns.png) The binding constraint is **margin usage (64%)**, not volatility (3.5% of a 6% budget) —
 i.e. *"not enough capital per unit of risk"*, not *"too much risk"*.
 
 ## What the foundation model is actually good for
