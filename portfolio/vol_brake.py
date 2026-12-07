@@ -31,6 +31,7 @@ BASE = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BASE))
 
 OUT = BASE / "portfolio" / "out"
+OUT.mkdir(parents=True, exist_ok=True)          # 公开仓库里 out/ 不存在时自动建
 ARC = BASE / "报告归档_20261207b_波动刹车"
 FIG = ARC / "figs"
 FIG.mkdir(parents=True, exist_ok=True)

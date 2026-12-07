@@ -3,7 +3,9 @@ db/raw/
 db/tables/*.parquet
 db/tables/*.csv
 !db/tables/products.parquet
-data/
+/data/*
+!/data/legs/
+!/data/legs/**
 hf_cache/
 outputs/
 tmp_preview/
@@ -66,3 +68,8 @@ db_tables_*
 
 # 例外：合约规格（公开交易所元数据，随仓库提供；必须放在 *.parquet 之后才生效）
 !db/tables/products.parquet
+
+# 例外：派生腿收益快照（derived，不含原始行情；让组合回测开箱可跑）
+!data/legs/
+!data/legs/*.parquet
+!data/legs/*.csv

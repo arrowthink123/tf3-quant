@@ -96,7 +96,10 @@ def main() -> None:
     if a.tag:
         F = OUT / f"four_leg_{a.tag}"
         F.mkdir(parents=True, exist_ok=True)
-    L = pd.read_parquet(OUT / "legs5_all.parquet")[LEGS].dropna()
+    legs_p = OUT / "legs5_all.parquet"
+    if not legs_p.exists():                      # 公开仓库：退回 data/legs/ 的派生快照
+        legs_p = BASE / "data" / "legs" / "legs5_all.parquet"
+    L = pd.read_parquet(legs_p)[LEGS].dropna()
     say(f"[data] {L.shape[0]} 天  {L.index.min().date()}~{L.index.max().date()}")
     base = {k: perf(L[k]) for k in LEGS}
     for k in LEGS:

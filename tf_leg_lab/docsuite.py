@@ -23,6 +23,14 @@ from tf_leg_lab.pool_audit_report import page, para, table  # noqa: E402,F401
 
 OUT = BASE / "portfolio" / "out"
 LEGS_ALL = OUT / "legs5_all.parquet"
+SPREAD = OUT / "spread_legs.parquet"
+# 公开仓库不带原始行情，但带一份**派生腿收益快照**（data/legs/，几十 KB），
+# 所以 clone 之后不用灌数据也能把组合回测跑出同样的数字。
+_SAMPLE = BASE / "data" / "legs"
+if not LEGS_ALL.exists() and (_SAMPLE / "legs5_all.parquet").exists():
+    LEGS_ALL = _SAMPLE / "legs5_all.parquet"
+if not SPREAD.exists() and (_SAMPLE / "spread_legs.parquet").exists():
+    SPREAD = _SAMPLE / "spread_legs.parquet"
 DOC = BASE / "报告归档_20261207_交付文档"
 DOC.mkdir(parents=True, exist_ok=True)
 
@@ -43,7 +51,7 @@ CONSTRAINTS = dict(vol_cap=0.06, target=0.70, hard=0.75, sv_cap=0.30, arb_cap=0.
 
 def load_legs() -> pd.DataFrame:
     L = pd.read_parquet(LEGS_ALL)
-    sp = pd.read_parquet(OUT / "spread_legs.parquet")[["T-TS"]].rename(columns={"T-TS": "spread"})
+    sp = pd.read_parquet(SPREAD)[["T-TS"]].rename(columns={"T-TS": "spread"})
     return pd.concat([L, sp], axis=1, sort=True).dropna(how="all")
 
 
