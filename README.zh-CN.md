@@ -105,7 +105,8 @@ python -m portfolio.four_leg_opt     # 633 组配比全枚举 + 资金约束 k
 python -m tf_leg_lab.doc_01_combo    # 重新生成 5 页《模型组合说明书》PDF
 ```
 
-打印出来的数字就是 `docs/reports/` 里用的那些。**仍然需要真实数据**的：期权链重建
+打印出来的数字就是 `docs/reports/` 里用的那些，而且 **CI 每次推送都在重新验证**
+（`tests/test_backtest_repro.py`：1,020 天、8.07% / −2.24% / Calmar 3.60、刹车触发 135 天、卖方↔趋势 −0.23）。**仍然需要真实数据**的：期权链重建
 （`portfolio/positions_snapshot.py`）、A 股打分（`cs1000/signals.py`）、以及所有日内口径 ——
 原因见 [`docs/DATA.md`](docs/DATA.md)（版权与体积）。
 

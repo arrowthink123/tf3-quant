@@ -118,7 +118,9 @@ python -m portfolio.four_leg_opt     # 633 weight combinations + the capital con
 python -m tf_leg_lab.doc_01_combo    # regenerate the 5-page system spec PDF
 ```
 
-Each prints / writes exactly the numbers used in `docs/reports/`. What still needs real data: the
+Each prints / writes exactly the numbers used in `docs/reports/`, and **CI re-checks them on every
+push** (`tests/test_backtest_repro.py`: 1,020 days, 8.07% / −2.24% / Calmar 3.60, brake 135 trigger
+days, sv↔trend −0.23). What still needs real data: the
 option-chain legs (`portfolio/positions_snapshot.py`), the A-share scoring (`cs1000/signals.py`)
 and anything intraday — see [`docs/DATA.md`](docs/DATA.md) for why (licensing + size).
 
