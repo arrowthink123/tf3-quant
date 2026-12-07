@@ -2,6 +2,8 @@ name: futures-ticks
 
 # 用 GitHub 的机器去抓东财逐笔：本机 IP 被封时，这是最便宜的绕路。
 on:
+  push:
+    paths: ['ticks-trigger']      # 推一下这个文件就跑一次（不需要 Actions 权限）
   workflow_dispatch:
     inputs:
       top:
