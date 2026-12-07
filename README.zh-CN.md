@@ -94,6 +94,21 @@ python -m sim.multi_server --port 8766     # 浏览器 127.0.0.1:8766
 不需要任何 API key。`TUSHARE_TOKEN` 是可选的（只影响 `cs1000/` 的 A 股面板）；
 TimesFM 权重首次使用时从 HuggingFace 自动下载（1.26 GB，纯 CPU 也能跑）。
 
+### 跑组合回测（同样不需要行情数据）
+
+仓库带了一份 **250 KB 的派生腿收益快照**（`data/legs/`：五条腿 + 六条价差 + 165 笔真实套利成交）。
+它是**回测输出**、不是行情，所以组合层可以一条命令复现：
+
+```bash
+python -m portfolio.vol_brake        # 波动刹车判决：Calmar 3.60 → 3.42，判死
+python -m portfolio.four_leg_opt     # 633 组配比全枚举 + 资金约束 k
+python -m tf_leg_lab.doc_01_combo    # 重新生成 5 页《模型组合说明书》PDF
+```
+
+打印出来的数字就是 `docs/reports/` 里用的那些。**仍然需要真实数据**的：期权链重建
+（`portfolio/positions_snapshot.py`）、A 股打分（`cs1000/signals.py`）、以及所有日内口径 ——
+原因见 [`docs/DATA.md`](docs/DATA.md)（版权与体积）。
+
 ## 六条腿是怎么配出来的
 
 | 腿 | 权重 | 1× 年化 | 1× 波动 | 用什么模型 | 状态 |

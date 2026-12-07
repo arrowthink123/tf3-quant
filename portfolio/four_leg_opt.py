@@ -93,9 +93,10 @@ def main() -> None:
     for k in LEGS:
         CN.setdefault(k, {"volL": "买跨式", "spread": "国债价差"}.get(k, k))
         MARGIN.setdefault(k, {"volL": 0.00, "spread": 0.05}.get(k, 0.0))
+    global F                      # F 是模块级输出目录；原来在 if 里赋值会把它变成局部变量
     if a.tag:
         F = OUT / f"four_leg_{a.tag}"
-        F.mkdir(parents=True, exist_ok=True)
+    F.mkdir(parents=True, exist_ok=True)
     legs_p = OUT / "legs5_all.parquet"
     if not legs_p.exists():                      # 公开仓库：退回 data/legs/ 的派生快照
         legs_p = BASE / "data" / "legs" / "legs5_all.parquet"

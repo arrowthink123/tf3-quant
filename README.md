@@ -106,6 +106,22 @@ python -m sim.multi_server --port 8766     # http://127.0.0.1:8766
 No API keys are required for the demo. `TUSHARE_TOKEN` (optional) unlocks the A-share panel used by
 `cs1000/`; TimesFM weights download automatically from HuggingFace on first use (1.26 GB, CPU is fine).
 
+### Run the portfolio backtest (still no market data)
+
+The repo ships a **250 KB derived leg-return snapshot** (`data/legs/`: five legs + six spreads + 165
+real arbitrage fills). It is *output*, not price data, and it makes the portfolio layer reproducible
+in one command:
+
+```bash
+python -m portfolio.vol_brake        # volatility-brake verdict: Calmar 3.60 → 3.42, rejected
+python -m portfolio.four_leg_opt     # 633 weight combinations + the capital constraint k
+python -m tf_leg_lab.doc_01_combo    # regenerate the 5-page system spec PDF
+```
+
+Each prints / writes exactly the numbers used in `docs/reports/`. What still needs real data: the
+option-chain legs (`portfolio/positions_snapshot.py`), the A-share scoring (`cs1000/signals.py`)
+and anything intraday — see [`docs/DATA.md`](docs/DATA.md) for why (licensing + size).
+
 ## The six legs
 
 | Leg | Weight | 1× CAGR | 1× vol | Model used | Status |
