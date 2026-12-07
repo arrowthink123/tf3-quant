@@ -80,7 +80,7 @@ Three local web apps (no CDN, no framework, works offline):
 The repo ships **no market data** (it is not mine to redistribute). Two commands get you a working demo:
 
 ```bash
-git clone https://github.com/<you>/tf3-quant && cd tf3-quant
+git clone https://github.com/arrowthink123/tf3-quant && cd tf3-quant
 pip install -r requirements.txt
 
 # 1) fetch ~10 years of free daily bars for 10 liquid Chinese futures (akshare, ~30 s)
@@ -164,7 +164,7 @@ If you find a look-ahead leak, that is a security-grade report: see [`SECURITY.m
   title  = {TF3: TimesFM for Chinese Futures — forecasting, portfolio and replay},
   author = {TF3 research},
   year   = {2026},
-  note   = {https://github.com/<you>/tf3-quant}
+  note   = {https://github.com/arrowthink123/tf3-quant}
 }
 ```
 

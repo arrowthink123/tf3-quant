@@ -68,7 +68,7 @@ docs/           研究日志（8,800 行中文，11-01 → 12-07）、方法说�
 仓库**不带行情数据**（数据不是我的，不能转卖）。两条命令就能跑：
 
 ```bash
-git clone https://github.com/<you>/tf3-quant && cd tf3-quant
+git clone https://github.com/arrowthink123/tf3-quant && cd tf3-quant
 pip install -r requirements.txt
 
 # 1) 抓 10 个流动性最好的品种、约 10 年免费日线（akshare，约 30 秒）

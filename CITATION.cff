@@ -11,7 +11,9 @@ abstract: >-
   volatility, bond spread) reaches 8.07% CAGR / -2.24% MDD (Calmar 3.60) in-sample and
   5.04% after honest haircuts, with margin usage, not volatility, as the binding constraint.
 authors:
-  - name: "TF3 research"
+  - family-names: "arrowthink123"
+    given-names: "arrowthink123"
+    email: "arrowthink123@gmail.com"
 version: "1.0.0"
 date-released: "2026-12-07"
 license: MIT
