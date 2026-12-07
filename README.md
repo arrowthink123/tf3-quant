@@ -1,5 +1,10 @@
 # TF3 — TimesFM for Chinese Futures: what a time-series foundation model can (and cannot) do
 
+[![ci](https://github.com/arrowthink123/tf3-quant/actions/workflows/ci.yml/badge.svg)](https://github.com/arrowthink123/tf3-quant/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![Docs](https://img.shields.io/badge/docs-18%20PDF%20reports-green.svg)](docs/reports/)
+
 **An honest, end-to-end research repo:** forecasting, portfolio construction, replayable trading
 simulators and a full risk book — built around one question:
 

@@ -1,5 +1,10 @@
 # TF3：把 TimesFM 放进中国期货，看它到底能不能赚钱
 
+[![ci](https://github.com/arrowthink123/tf3-quant/actions/workflows/ci.yml/badge.svg)](https://github.com/arrowthink123/tf3-quant/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![Docs](https://img.shields.io/badge/docs-18%20PDF%20reports-green.svg)](docs/reports/)
+
 **一个「把结论和打脸都写出来」的量化研究仓库**：时序基础模型（Google **TimesFM 3.0**）在中国期货上的
 预测评估 → 组合构建 → 可回放的交易终端 → 完整风控手册。
 
