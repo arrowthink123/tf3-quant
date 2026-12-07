@@ -5,6 +5,8 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Docs](https://img.shields.io/badge/docs-18%20PDF%20reports-green.svg)](docs/reports/)
 
+![TF3 一张图：免费数据 → TimesFM 评估 → 六腿组合 → 三个回放终端 → 18 份 PDF](assets/hero_zh.png)
+
 **一个「把结论和打脸都写出来」的量化研究仓库**：时序基础模型（Google **TimesFM 3.0**）在中国期货上的
 预测评估 → 组合构建 → 可回放的交易终端 → 完整风控手册。
 
@@ -68,6 +70,8 @@ docs/           研究日志（8,800 行中文，11-01 → 12-07）、方法说�
 | `sim/run_legs.bat` | 8790 | 四腿账本回放：1,019 个交易日 × 16,300 条持仓，净值+回撤+全部持仓 |
 | `sim/run_multi.bat` | 8766 | **多品种共享账户**：一条时间轴、N 个品种、一份现金/保证金 |
 
+![多品种共享账户终端：10 个品种、一份现金、4 笔在册持仓、底部净值与回撤](assets/demo_multi.gif)
+
 ## 三分钟跑起来
 
 仓库**不带行情数据**（数据不是我的，不能转卖）。两条命令就能跑：
@@ -101,6 +105,8 @@ TimesFM 权重首次使用时从 HuggingFace 自动下载（1.26 GB，纯 CPU �
 | 买跨式保险（IV < 0.9×RV 时买） | 10% | 3.64% | 2.20% | rvD | 纸面 |
 | 国债价差（T–TS） | 5% | 12.02% | 9.83% | 不用 | 纸面 |
 
+![六腿日收益相关性：非对角最大 +0.19，15 对里有 8 对为负，卖方 vs 趋势 −0.23](assets/legs_corr.png)
+
 `k = 2.18` 下：**年化 8.07% / 波动 3.50% / 回撤 −2.24% / Calmar 3.60**；
 按分腿打折（0.50~0.75）后 **5.04% / 2.34% / Calmar 3.33**，尾部情景要按 **−5~−8%** 准备回撤。
 **真正的约束是「保证金占用 64%」，不是波动（只用了 6% 预算的 3.5%）** ——
@@ -128,6 +134,7 @@ TimesFM 权重首次使用时从 HuggingFace 自动下载（1.26 GB，纯 CPU �
 
 | 文档 | 内容 |
 |---|---|
+| [`docs/FAQ.md`](docs/FAQ.md) | **12 个最常被问的问题**（过拟合？实盘？数据可信？）+ 中文速答表 |
 | [`docs/RESULTS.md`](docs/RESULTS.md) | 所有关键数字 + 出自哪次运行 |
 | [`docs/METHODS.md`](docs/METHODS.md) | 防未来函数纪律、bootstrap/DSR/PBO、打折规则 |
 | [`docs/DATA.md`](docs/DATA.md) | 数据源、哪些免费、样例抓取脚本怎么工作 |

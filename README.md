@@ -5,6 +5,8 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
 [![Docs](https://img.shields.io/badge/docs-18%20PDF%20reports-green.svg)](docs/reports/)
 
+![TF3 in one picture: free data → TimesFM evaluation → six-leg portfolio → three replay terminals → 18 PDFs](assets/hero_en.png)
+
 **An honest, end-to-end research repo:** forecasting, portfolio construction, replayable trading
 simulators and a full risk book — built around one question:
 
@@ -80,6 +82,8 @@ Three local web apps (no CDN, no framework, works offline):
 | `sim/run_legs.bat` | 8790 | four-leg book replay: 1,019 days × 16,300 position rows, equity + drawdown + every position |
 | `sim/run_multi.bat` | 8766 | **multi-symbol shared-account engine**: one timeline, N products, one cash/margin pool |
 
+![Multi-symbol shared-account terminal: 10 products, one cash pool, 4 positions open, equity and drawdown in the bottom panel](assets/demo_multi.gif)
+
 ## Quickstart
 
 The repo ships **no market data** (it is not mine to redistribute). Two commands get you a working demo:
@@ -112,6 +116,8 @@ No API keys are required for the demo. `TUSHARE_TOKEN` (optional) unlocks the A-
 | Commodity trend (turtle Top-10, 20-day breakout, 2N stop) | 10% | 7.81% | 10.04% | rvD | paper |
 | Long volatility (buy strangles when IV < 0.9 × RV) | 10% | 3.64% | 2.20% | rvD | paper |
 | Government-bond spread (T–TS) | 5% | 12.02% | 9.83% | none | paper |
+
+![Six-leg daily return correlation: max off-diagonal +0.19, 8 of 15 pairs negative, short-vol vs trend −0.23](assets/legs_corr.png)
 
 Portfolio at `k = 2.18`: **8.07% CAGR / 3.50% vol / −2.24% MDD / Calmar 3.60**.
 After per-leg haircuts (0.50–0.75): **5.04% / 2.34% / Calmar 3.33**, and tail scenarios say plan for
@@ -148,6 +154,7 @@ i.e. *"not enough capital per unit of risk"*, not *"too much risk"*.
 
 | Doc | What |
 |---|---|
+| [`docs/FAQ.md`](docs/FAQ.md) | the 12 questions this repo gets asked, answered with file pointers |
 | [`docs/RESULTS.md`](docs/RESULTS.md) | every headline number with its source run |
 | [`docs/METHODS.md`](docs/METHODS.md) | no-look-ahead discipline, bootstrap/DSR/PBO, haircuts |
 | [`docs/DATA.md`](docs/DATA.md) | data sources, what is free, how the sample fetch works |

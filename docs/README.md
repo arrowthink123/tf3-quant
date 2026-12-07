@@ -2,6 +2,7 @@
 
 | 文件 | 语言 | 内容 | 长度 |
 |---|---|---|---:|
+| [`FAQ.md`](FAQ.md) | EN+中 | 12 个最常被问的问题（过拟合、实盘、数据、为什么用 TimesFM…） | 中 |
 | [`RESULTS.md`](RESULTS.md) | EN | 每一个对外数字 + 出自哪次运行 + 打折后的样子 | 中 |
 | [`METHODS.md`](METHODS.md) | EN | 防未来函数纪律、bootstrap/DSR/PBO、打折与成本口径 | 中 |
 | [`DATA.md`](DATA.md) | EN | 数据源、哪些免费、样例抓取、已知数据缺陷 | 中 |
