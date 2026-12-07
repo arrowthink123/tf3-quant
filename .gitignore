@@ -63,3 +63,6 @@ start/
 _snapshot*
 progress_snapshot*
 db_tables_*
+
+# 例外：合约规格（公开交易所元数据，随仓库提供；必须放在 *.parquet 之后才生效）
+!db/tables/products.parquet

@@ -23,7 +23,11 @@ PERIOD_FILE = {"1m": "futures_1m", "5m": "futures_5m", "15m": "futures_15m",
 
 
 def products() -> pd.DataFrame:
-    p = pd.read_parquet(DB / "products.parquet")
+    src = DB / "products.parquet"
+    if not src.exists():                 # 没有合约规格表 → 退回默认值（乘数/跳动/保证金用手册默认）
+        print(f"[data] {src} 缺失，退回默认合约规格")
+        return pd.DataFrame(columns=["name", "mult", "tick", "fee", "margin", "exchange"])
+    p = pd.read_parquet(src)
     p["prod"] = p["prod"].astype(str).str.upper()
     p = p.drop_duplicates("prod").set_index("prod")
     p["fee"] = [FEE.get(k, DEFAULT_FEE) for k in p.index]
