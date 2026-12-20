@@ -93,8 +93,22 @@ def instruments(s, markets, top, sleep):
     if not len(D):
         return D
     D = D[~D["name"].str.contains("|".join(SYNTH), na=False)]
-    D = D.sort_values("amount", ascending=False)
-    return D.head(top)
+    D = D.sort_values("amount", ascending=False).head(top)
+    # 2026-12-20: 额外覆盖活跃但未进成交额Top150的品种（B/CY/AD/OP/RS/LG/SO/FB/RR）
+    extras = [
+        (113, "AD2702"), (113, "AD2703"), (113, "OP2702"), (113, "OP2703"),
+        (114, "B2701"), (114, "B2703"), (114, "B2705"),
+        (114, "LG2701"), (114, "LG2703"), (114, "FB2703"), (114, "FB2705"),
+        (114, "RR2701"), (114, "RR2703"),
+        (115, "CY2703"), (115, "CY2705"), (115, "RS2703"), (115, "RS2706"),
+        (115, "SO2705"), (115, "SO2707"),
+    ]
+    have = set(zip(D["market"].astype(int), D["code"].astype(str))) if len(D) else set()
+    add = [dict(market=m, code=c, name=c, vol=0.0, amount=0.0)
+           for m, c in extras if (m, c) not in have]
+    if add:
+        D = pd.concat([D, pd.DataFrame(add)], ignore_index=True)
+    return D
 
 
 def trade_date(df):
